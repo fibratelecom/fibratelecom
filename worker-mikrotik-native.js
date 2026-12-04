@@ -33,15 +33,15 @@ async function assertPublicHost(host){
   if(host.toLowerCase()==='localhost'||host.endsWith('.local'))throw Error('A conexão pela nuvem exige endereço público HTTPS.');
   const literal=isIP(host)?[{address:host}]:await dns.lookup(host,{all:true,verbatim:true});
   if(!literal.length||literal.some(x=>isUnsafeIp(x.address)))throw Error('Esse endereço não é público. Use o DNS do MikroTik Cloud ou um domínio público apontando para o roteador.');
-  return host;
+  return {host,resolvedAddresses:literal.map(x=>x.address)};
 }
 async function normalizeRouter(r){
-  const host=await assertPublicHost(r?.host);
+  const {host,resolvedAddresses}=await assertPublicHost(r?.host);
   const port=Number(r?.port)||443;
   if(!Number.isInteger(port)||port<1||port>65535)throw Error('Porta HTTPS inválida.');
   const username=text(r?.username),password=String(r?.password||'');
   if(!username||!password)throw Error('Informe usuário e senha do MikroTik.');
-  return {host,port,username,password,allowSelfSigned:Boolean(r?.allow_self_signed)};
+  return {host,port,username,password,resolvedAddresses,allowSelfSigned:Boolean(r?.allow_self_signed)};
 }
 async function request(router,path,{method='GET',body}={}){
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),TIMEOUT);
@@ -49,8 +49,11 @@ async function request(router,path,{method='GET',body}={}){
   const url=`https://${host}:${router.port}/rest/${path}`;
   const payload=body===undefined?undefined:JSON.stringify(body);
   const auth=Buffer.from(`${router.username}:${router.password}`).toString('base64');
+  const started=Date.now();let stage='conexão HTTPS / espera dos cabeçalhos',httpStatus=null;
+  const diagnostic=()=>`Etapa: ${stage}; destino: ${host}:${router.port}; DNS: ${router.resolvedAddresses.join(', ')}; tempo: ${Date.now()-started} ms${httpStatus===null?'':`; HTTP ${httpStatus}`}.`;
   try{
     const response=await fetch(url,{method,cache:'no-store',redirect:'manual',headers:{Authorization:`Basic ${auth}`,Accept:'application/json',...(payload!==undefined?{'Content-Type':'application/json'}:{})},body:payload,signal:ctl.signal});
+    httpStatus=response.status;stage='leitura da resposta HTTP';
     if(response.status>=300&&response.status<400)throw Error(`MikroTik respondeu com redirecionamento HTTP inesperado (HTTP ${response.status}).`);
     const raw=await response.text();
     if(new TextEncoder().encode(raw).byteLength>MAX_BODY)throw Error('Resposta do MikroTik excedeu o limite de segurança.');
@@ -58,13 +61,14 @@ async function request(router,path,{method='GET',body}={}){
     if(!response.ok){const detail=data&&typeof data==='object'?(data.detail||data.message):raw;throw Error(`MikroTik recusou a solicitação: ${detail||`HTTP ${response.status}`}`)}
     return data;
   }catch(error){
-    if(error?.name==='AbortError')throw Error('O MikroTik não respondeu dentro de 15 segundos.');
+    console.warn('MikroTik REST', {host:router.host,port:router.port,stage,httpStatus,elapsedMs:Date.now()-started,resolvedAddresses:router.resolvedAddresses,errorName:error?.name||'Error'});
+    if(error?.name==='AbortError'||ctl.signal.aborted)throw Error(`O MikroTik não respondeu dentro de 15 segundos. ${diagnostic()}`);
     const msg=String(error?.message||error);
     if(/certificate|self[- ]signed|unable to verify|CERT_|TLS|SSL/i.test(msg)){
-      if(router.allowSelfSigned)throw Error('Cloudflare não permite ignorar certificado HTTPS inválido. Instale um certificado público válido no MikroTik (Let’s Encrypt/MikroTik Cloud) e mantenha o acesso em HTTPS.');
-      throw Error('O certificado HTTPS do MikroTik não foi aceito pela Cloudflare. Use um certificado público válido no MikroTik.');
+      if(router.allowSelfSigned)throw Error('Cloudflare não permite ignorar certificado HTTPS inválido. Instale um certificado público válido no MikroTik (Let’s Encrypt/MikroTik Cloud) e mantenha o acesso em HTTPS. '+diagnostic());
+      throw Error('O certificado HTTPS do MikroTik não foi aceito pela Cloudflare. Use um certificado público válido no MikroTik. '+diagnostic());
     }
-    if(/ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|ETIMEDOUT|ENOTFOUND|fetch failed|network/i.test(msg))throw Error('A Cloudflare não conseguiu alcançar o MikroTik. Confirme MikroTik Cloud/DDNS, porta HTTPS, www-ssl e certificado válido.');
+    if(/ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|ETIMEDOUT|ENOTFOUND|fetch failed|network/i.test(msg))throw Error('A Cloudflare não conseguiu alcançar o MikroTik. Confirme MikroTik Cloud/DDNS, porta HTTPS, www-ssl e certificado válido. '+diagnostic());
     throw error;
   }finally{clearTimeout(timer)}
 }

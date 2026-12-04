@@ -1,4 +1,4 @@
-const BUILD = '20261008-whatsapp-late1';
+const BUILD = '20261204-baixa-manual';
 const root = document.querySelector('#app');
 let lastValidationToastAt = 0;
 

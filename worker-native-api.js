@@ -341,6 +341,23 @@ async function ensureNativePlanForClient(sql,planId,env){
   if(nativePlan&&text(nativePlan.name)===text(plan.name))return nativePlan;
   return upsertNativePlan(sql,plan,env);
 }
+function manuallySettledClients(previous, saved) {
+  const isManualPayment = invoice => invoice?.status === 'Pago' &&
+    ['manual', 'bank_settle'].includes(invoice.payment_origin);
+  const prior = new Map((Array.isArray(previous?.invoices) ? previous.invoices : [])
+    .map(invoice => [String(invoice?.id), invoice]));
+  const clients = new Set();
+  for (const invoice of Array.isArray(saved.invoices) ? saved.invoices : []) {
+    if (!isManualPayment(invoice)) continue;
+    const before = prior.get(String(invoice.id));
+    const clientId = Number(invoice.client_id);
+    if (clientId > 0 && Number(before?.client_id) === clientId && !isManualPayment(before)) {
+      clients.add(clientId);
+    }
+  }
+  return clients;
+}
+
 export async function handleNativeCloudState(request,env){
   if(request.method!=='POST')return apiJson({ok:false,error:'Método não permitido.'},405,{'x-provedor-plus-edge':'cloudflare-native-state'});const sql=authSqlFor(env);
   try{await requireAuth(request,sql);const body=await bodyOf(request),action=text(body?.action),data=body?.data||{};let result;
@@ -361,8 +378,22 @@ export async function handleNativeCloudState(request,env){
       let ticketsOnD1=false;if(Array.isArray(clean.tickets)&&env?.PROVEDOR_DB)ticketsOnD1=await saveTicketsD1(env,clean.tickets);
       let auditOnD1=false;if(Array.isArray(clean.audit)&&env?.PROVEDOR_DB)auditOnD1=await saveAuditD1(env,clean.audit);
       let d1State={...clean};if(ticketsOnD1)delete d1State.tickets;if(auditOnD1)delete d1State.audit;const row=await setStateD1(env,d1State),savedState=row?.value||d1State;
+      let updatedAt = row.updated_at;
+      for (const clientId of manuallySettledClients(previous?.value, savedState)) {
+        try {
+          const {releaseClientAfterConfirmedPayment} = await import('./trust-release-worker.js');
+          const release = await releaseClientAfterConfirmedPayment(env, clientId);
+          if (release.released) {
+            const index = savedState.clients.findIndex(client => Number(client.id) === clientId);
+            savedState.clients[index] = release.client;
+            updatedAt = release.updatedAt;
+          }
+        } catch (error) {
+          console.error('Baixa manual registrada. Falha ao liberar cliente no MikroTik.', clientId, error);
+        }
+      }
       let resultState=savedState;if(ticketsOnD1)resultState={...resultState,tickets:clean.tickets};if(auditOnD1)resultState={...resultState,audit:clean.audit};
-      result={state:resultState,updated_at:row?.updated_at||new Date().toISOString()};
+      result={state:resultState,updated_at:updatedAt};
     }
     else if(action==='health'){const row=await getStateD1(env);result={online:true,hasState:Boolean(row?.value),updated_at:row.updated_at||null};}
     else throw Object.assign(new Error('Ação não permitida.'),{statusCode:400});return apiJson({ok:true,data:result},200,{'x-provedor-plus-edge':'cloudflare-native-state'});

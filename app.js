@@ -1,4 +1,4 @@
-const BUILD = '20261204-baixa-manual';
+const BUILD = '20261204-visualizar';
 const root = document.querySelector('#app');
 let lastValidationToastAt = 0;
 

@@ -271,8 +271,14 @@ root?.addEventListener('input', (event) => {
   const query = normalize(input.value).trim();
   scope.querySelectorAll('.table-wrap tbody tr').forEach((row) => {
     const searchable = normalize(`${row.dataset.search || ''} ${row.textContent || ''}`);
-    row.hidden = Boolean(query) && !searchable.includes(query);
+    const status = scope.querySelector('[data-ticket-status-filter]')?.value;
+    row.hidden = (Boolean(query) && !searchable.includes(query)) || (Boolean(status) && row.dataset.ticketStatus !== status);
   });
+});
+
+root?.addEventListener('change', event => {
+  if (!event.target.matches?.('[data-ticket-status-filter]')) return;
+  event.target.closest('[data-ticket-filter]')?.querySelector('input[type="search"]')?.dispatchEvent(new Event('input',{bubbles:true}));
 });
 
 function normalizeFinancePaymentSearch(value) {

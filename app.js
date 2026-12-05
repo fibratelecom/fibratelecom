@@ -1,5 +1,5 @@
 import {panelToast} from './src/ui-kit.js';
-const BUILD = '20261205-menu-modelo2';
+const BUILD = '20261205-painel-compacto';
 const root = document.querySelector('#app');
 let lastValidationToastAt = 0;
 

@@ -12,9 +12,9 @@
 
 .row-actions:has([data-action="client-new-invoice"]),.row-actions:has([data-action="client-contract-new-invoice"]){display:grid;grid-template-columns:repeat(4,76px);gap:5px;align-items:center;justify-content:start;min-width:319px}.row-actions:has([data-action="client-new-invoice"]) .btn,.row-actions:has([data-action="client-contract-new-invoice"]) .btn{width:76px;min-height:28px;height:28px;padding:0 4px;font-size:7.5px;border-radius:9px}.table-wrap td:has(.row-actions [data-action="client-new-invoice"]),.table-wrap td:has(.row-actions [data-action="client-contract-new-invoice"]){min-width:335px}
 
-.status-header{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px clamp(18px,4vw,48px);background:#24172c;color:#fff;box-shadow:0 8px 30px rgba(45,34,51,.14)}
+.status-header{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px clamp(18px,4vw,48px);background:#f4f1f7;color:var(--ink);box-shadow:none}
 .status-brand{display:flex;align-items:center;gap:12px}.status-brand>div{display:grid}.status-brand strong{font-size:18px}.status-brand small{opacity:.72}.status-header-actions{display:flex;gap:10px;flex-wrap:wrap}
-.status-workspace{max-width:1440px;margin:0 auto;padding:34px clamp(16px,4vw,48px) 56px}.status-workspace .page-head h1{margin:6px 0;font-size:clamp(28px,4vw,42px)}
+.status-workspace{max-width:1440px;margin:0 auto;padding:12px clamp(16px,4vw,48px) 56px}.status-workspace .page-head{display:flex;justify-content:flex-end;align-items:center;margin:0 0 12px;flex-wrap:wrap}.status-workspace .page-head>.btn{margin:0}
 
 /* Provedor Plus instalável: mesmos fluxos, controles adaptados ao celular. */
 .pwa-login-install{width:100%;min-height:46px;margin-top:10px;border:1px solid #ded6e3;border-radius:13px;background:#fff;color:#5b267e;font-size:11px;font-weight:850}
@@ -33,8 +33,8 @@
   .status-header .round-action{width:34px;height:34px;min-width:34px;border-radius:10px}.status-header .exit-button{display:inline-flex!important;align-items:center;justify-content:center;height:34px;padding:0 9px;border-radius:10px}
   .pwa-header-action{min-height:34px;max-width:104px;padding:0 9px;overflow:hidden;text-overflow:ellipsis;font-size:8px}.pwa-header-action[data-pwa-install]{max-width:82px}
 
-  .status-workspace{padding:18px 10px calc(34px + env(safe-area-inset-bottom))}
-  .status-workspace .page-head{margin-top:4px}.status-workspace .page-head h1,.status-workspace .page-head h2{font-size:clamp(24px,8vw,30px)}
+  .status-workspace{padding:10px 10px calc(34px + env(safe-area-inset-bottom))}
+
   .panel-card,.settings-card,.provider-card{border-radius:16px}.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .form-actions{flex-wrap:wrap}.form-actions .btn{flex:1 1 auto}
   .toast{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:none}
@@ -78,13 +78,25 @@
 .app-shell>.status-workspace{grid-row:2;width:100%}
 .app-shell>.app-footer{grid-row:3}
 .app-shell>#modal-root,.app-shell>#toast-root{grid-column:2;grid-row:3;height:0;min-width:0}
-.menu-toggle{flex:0 0 38px;font-size:19px}
+.status-header .round-action,.status-header .exit-button,.status-header .pwa-header-action{color:var(--ink);background:#fff;border-color:var(--line)}
+.status-header .live-pill{color:var(--ink);background:#fff;border-color:var(--line)}
+.status-header .user-meta small{color:var(--muted)}
+.status-header .avatar{color:white}
+.menu-toggle{flex:0 0 34px;width:34px;height:34px;font-size:19px}
+.mobile-menu-toggle{display:none}
+.module-brand{gap:6px;padding:0;flex-wrap:wrap}
+.module-brand .module-label{flex:1;min-width:0}
+.module-brand strong{font-size:13px}
+.module-brand small{font-size:9px}
+.sidebar-menu-toggle{margin-left:auto}
+.app-shell.menu-collapsed .module-brand{flex-direction:column;gap:8px}
+.app-shell.menu-collapsed .sidebar-menu-toggle{margin:0}
+
 @media(max-width:720px){
   .app-shell,.app-shell.menu-collapsed{grid-template-columns:minmax(0,1fr)}
   .app-shell>.status-header,.app-shell>.status-workspace,.app-shell>.app-footer,.app-shell>#modal-root,.app-shell>#toast-root{grid-column:1}
   .app-shell>.module-nav{position:fixed;top:0;left:0;width:220px;padding-top:max(18px,env(safe-area-inset-top));box-shadow:12px 0 35px #24103240}
   .app-shell.menu-collapsed>.module-nav{display:none}
-  .app-shell:not(.menu-collapsed)>.status-header{z-index:22;margin-left:220px}
-  .app-shell:not(.menu-collapsed)>.status-header .status-header-actions,.app-shell:not(.menu-collapsed)>.status-header #page-title{display:none}
+  .app-shell.menu-collapsed .mobile-menu-toggle{display:grid}
   .menu-toggle{flex-basis:34px}
 }

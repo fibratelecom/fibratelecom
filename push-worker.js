@@ -292,11 +292,16 @@ function cashbackAutomaticEvents(state){
   return events;
 }
 
-async function scanAutomaticEvents(env){
+async function scanAutomaticEvents(env,manualCashback=null){
   if(!env?.PROVEDOR_DB)return {scanned:false};
   const sql=null,db=env.PROVEDOR_DB;await ensurePushTables(db);const state=await loadState(env),today=brazilDateKey(),tomorrow=addDaysKey(today,1),yesterday=addDaysKey(today,-1),events=[];
-  for(const invoice of Array.isArray(state?.invoices)?state.invoices:[])events.push(...invoiceAutomaticEvents(invoice,today,tomorrow,yesterday));
-  events.push(...cashbackAutomaticEvents(state));
+  if(manualCashback){
+    const ids=new Set((state.cashback_transactions||[]).filter(item=>item.source==='manual_add'&&Date.parse(item.created_at)>=manualCashback.startedAt&&(manualCashback.clientId==='all'||Number(item.client_id)===Number(manualCashback.clientId))).map(item=>`cashback:${text(item.id)}`));
+    events.push(...cashbackAutomaticEvents(state).filter(event=>ids.has(event.key)));
+  }else{
+    for(const invoice of Array.isArray(state?.invoices)?state.invoices:[])events.push(...invoiceAutomaticEvents(invoice,today,tomorrow,yesterday));
+    events.push(...cashbackAutomaticEvents(state));
+  }
   const unique=[...new Map(events.map(event=>[event.key,event])).values()].slice(0,250);let sent=0,failed=0,skipped=0;
   for(const event of unique){try{const result=await sendAutomaticEvent(db,sql,env,event);if(result?.skipped)skipped++;else{sent+=Number(result?.sent)||0;failed+=Number(result?.failed)||0}}catch(error){failed++;console.error('Provedor Plus: falha ao enviar notificação automática.',event?.type,error)}}
   return {scanned:true,events:unique.length,sent,failed,skipped};
@@ -379,8 +384,11 @@ async function handleAdminPush(request,env,ctx){
 }
 
 async function handleCoreFetch(request,env,ctx){
+  let manualCashback=null;
+  if(env?.PROVEDOR_DB&&request.method==='POST'&&new URL(request.url).pathname==='/api/cloud-data')try{const body=await request.clone().json();if(body.action==='cashback.wallet.adjust'&&body.data?.operation==='add')manualCashback={startedAt:Date.now(),clientId:body.data.clientId||body.data.client_id}}catch{}
   const scan=env?.PROVEDOR_DB?await shouldScanAfterRequest(request):false;
   const response=await coreWorker.fetch(request,env,ctx);
+  if(manualCashback&&response?.ok){const task=scanAutomaticEvents(env,manualCashback).catch(error=>console.error('Provedor Plus: falha no aviso imediato de cashback.',error));if(typeof ctx?.waitUntil==='function')ctx.waitUntil(task);else await task}
   if(scan&&response?.ok){const task=scanAutomaticEvents(env).catch(error=>console.error('Provedor Plus: falha na verificação automática de notificações após ação.',error));if(typeof ctx?.waitUntil==='function')ctx.waitUntil(task)}
   return response;
 }

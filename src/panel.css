@@ -254,7 +254,13 @@
   .app-shell table.mobile-card-table>tbody>tr>td[data-mobile-label="Ações"]::before{display:none}
   .app-shell table.mobile-card-table .cell-note{white-space:normal;overflow-wrap:anywhere;font-size:11px;margin:0}
   .app-shell .row-actions{width:100%;min-width:0;flex-wrap:wrap;gap:6px}
-  .app-shell .row-actions .btn,.app-shell .finance-pagination .btn{height:auto;min-height:42px;padding:8px 11px;font-size:12px;white-space:normal;box-shadow:none}
+  .app-shell .row-actions .btn,.app-shell .finance-pagination .btn{height:auto;min-height:44px;padding:8px 10px;font-size:12px;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;text-align:center;line-height:1.25;box-shadow:none}
+  /* Ações dos cartões: substitui a grade fixa de quatro colunas do desktop. */
+  .app-shell table.mobile-card-table td[data-mobile-label="Ações"]>.row-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;align-items:stretch;justify-content:stretch;gap:8px;width:100%;min-width:0}
+  .app-shell table.mobile-card-table td[data-mobile-label="Ações"]>.row-actions>.btn{width:100%;min-width:0;max-width:100%;min-height:44px;height:auto;padding:8px 6px;font-size:12px;border-radius:10px;align-self:stretch;box-sizing:border-box}
+  .app-shell table.mobile-card-table td[data-mobile-label="Ações"]>.row-actions>.btn:only-child{grid-column:1/-1}
+  .app-shell table.mobile-card-table td[data-mobile-label="Ações"]>.btn{width:100%;min-width:0;min-height:44px;height:auto;padding:8px 10px;font-size:12px;border-radius:10px;white-space:normal;overflow-wrap:normal;word-break:normal;text-align:center}
+  .app-shell .modal .panel-title>.btn{height:auto!important;min-height:44px!important;padding:8px 12px!important;font-size:12px!important;border-radius:10px!important;white-space:normal;overflow-wrap:normal;word-break:normal;text-align:center}
   .app-shell table.mobile-card-table .row-actions .btn{flex:1 1 auto}
   .app-shell table.mobile-card-table td input,.app-shell table.mobile-card-table td select{max-width:100%;min-width:0}
   .app-shell .clients-page .client-summary{background:linear-gradient(135deg,#442060,#792cda);border:0;color:#fff;padding:18px;box-shadow:0 6px 22px #6423b72a}
@@ -271,8 +277,6 @@
   .app-shell .mobile-client-avatar{display:grid!important;place-items:center;grid-column:1;grid-row:1/3;width:42px;height:42px;border-radius:12px;background:#f0e5fc;color:#7128bb;font-size:14px;font-weight:850}
   .app-shell .clients-page td:first-child strong,.app-shell .clients-page td:first-child small{grid-column:2;min-width:0;overflow-wrap:anywhere}
   .app-shell .clients-page td:first-child strong{font-size:14px}
-  .app-shell .clients-page .row-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .app-shell .clients-page .row-actions>.btn{width:100%}
   .app-shell .finance-dashboard .finance-calendar{grid-template-columns:repeat(7,minmax(0,1fr));overflow:visible;gap:3px}
   .app-shell .finance-dashboard .finance-calendar-day{padding:3px;min-height:54px;gap:3px;overflow-wrap:anywhere}
   .app-shell .finance-dashboard .finance-calendar-day strong,.app-shell .finance-dashboard .finance-calendar-day small{font-size:9px;line-height:1.15}

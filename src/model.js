@@ -266,3 +266,53 @@ export function dashboardFinancial(invoices = [], period = 'month', range = {}, 
   const upcoming=open.filter(row=>inRange(dueDay(row),today,nextDay));
   return {today,start,end,...metrics(start,end),history,upcomingCount:upcoming.length,upcomingValue:sum(upcoming,invoiceCents),paidWithoutDate:paid.filter(row=>!paymentDay(row)).length};
 }
+
+// Financeiro: recortes de leitura compartilhados pelo painel e pelos relatórios.
+export function financeReport(invoices = [], period = 'month', range = {}, now = new Date()) {
+  const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+  const [year,month] = today.split('-').map(Number);
+  const monthStart = offset => new Date(Date.UTC(year,month-1+offset,1)).toISOString().slice(0,10);
+  const monthEnd = offset => new Date(Date.UTC(year,month+offset,0)).toISOString().slice(0,10);
+  const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(text(value)) && Number.isFinite(Date.parse(value+'T12:00:00Z')) && new Date(value+'T12:00:00Z').toISOString().slice(0,10)===value;
+  // Conserva a referência legada usada no Financeiro anterior em faturas antigas.
+  const key = value => {const raw=text(value),direct=raw.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);if(direct)return direct[0];const d=new Date(raw);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);};
+  const paidKey = row => key(row.paid_at||row.bank_paid_at||row.paidAt||row.bank_last_sync_at||row.due_date);
+  const dueKey = row => key(row.due_date||row.dueDate||row.reference||row.competency);
+  const inRange = (day,from,to) => Boolean(day&&(day.length===7 ? from.slice(0,7)<=day&&day<=to.slice(0,7)&&from.endsWith('-01')&&to===monthEndFor(to.slice(0,7)) : day>=from&&day<=to));
+  function monthEndFor(key){const [y,m]=key.split('-').map(Number);return new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);}
+  let start=period==='today'?today:period==='previous'?monthStart(-1):period==='custom'&&validDate(range.start)?range.start:monthStart(0);
+  let end=period==='today'?today:period==='previous'?monthEnd(-1):period==='custom'&&validDate(range.end)?range.end:monthEnd(0);
+  if(start>end)[start,end]=[end,start];
+  const rows=arr(invoices),allPaid=rows.filter(paidInvoice),allOpen=rows.filter(openInvoice);
+  const sum=(list,fn=invoiceCents)=>list.reduce((total,row)=>total+fn(row),0);
+  const slice=(from,to)=>{
+    const paid=allPaid.filter(x=>inRange(paidKey(x),from,to)),open=allOpen.filter(x=>inRange(dueKey(x),from,to));
+    const due=rows.filter(x=>!canceledInvoice(x)&&inRange(dueKey(x),from,to)),settled=due.filter(paidInvoice);
+    const overdue=open.filter(x=>overdueInvoice(x,today)),expected=sum(due),settledBase=sum(settled);
+    return {paid,open,overdue,expected,settledBase,received:sum(paid,invoiceReceivedCents),receivable:sum(open),overdueBase:sum(overdue),collectionRate:expected?100*settledBase/expected:null,delinquencyRate:expected?100*sum(overdue)/expected:null};
+  };
+  const plusDays=(date,n)=>new Date(Date.parse(date+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
+  const next=plusDays(today,7),dueToday=allOpen.filter(x=>dueKey(x)===today),upcoming=allOpen.filter(x=>dueKey(x)>today&&dueKey(x)<=next);
+  return {today,start,end,paidKey,dueKey,plusDays,...slice(start,end),current:slice(monthStart(0),monthEnd(0)),previous:slice(monthStart(-1),monthEnd(-1)),dueToday,upcoming,allPaid,allOpen,allOverdue:allOpen.filter(x=>overdueInvoice(x,today)),sum,monthEndFor};
+}
+
+// Estimativa informativa: segue prazo individual da automação, nunca bloqueia acessos.
+export function financeBlockForecast(clients = [], invoices = [], today, now = new Date()) {
+  const next = Date.parse(today+'T12:00:00Z')+7*86400000;
+  const openByClient=new Map();
+  for(const row of arr(invoices)){
+    const due=text(row.due_date||row.dueDate).slice(0,10),id=Number(row.client_id);
+    if(!id||!['pendente','pending','vencida','vencido','overdue','open','aberta','aberto'].some(x=>normalized(row.status).includes(x))||!openInvoice(row)||!/^\d{4}-\d{2}-\d{2}$/.test(due)||!Number.isFinite(Date.parse(due+'T12:00:00Z')))continue;
+    const prev=openByClient.get(id);if(!prev||due<prev.due)openByClient.set(id,{due,row});
+  }
+  return arr(clients).flatMap(c=>{
+    const auto=c.auto_block===true||['true','1','sim','yes','on'].includes(normalized(c.auto_block));
+    const blocked= /bloque|suspens|cancel|inativ/.test(normalized(c.status))||/bloqueado/.test(normalized(c.mikrotik_status));
+    const manual=Date.parse(text(c.manual_blocked_at)),released=Date.parse(text(c.manual_unblocked_at)),trust=Date.parse(text(c.trust_release_until));
+    if(!auto||blocked||(Number.isFinite(manual)&&(!Number.isFinite(released)||manual>released))||trust>now.getTime()||normalized(c.connection_type||'PPPoE')!=='pppoe'||!Number(c.router_id)||!text(c.pppoe_username||c.pppoe_user))return [];
+    const debt=openByClient.get(Number(c.id));if(!debt)return [];
+    const limit=Math.ceil(Math.max(1,Math.min(365,Number(c.block_after_days)||7))),at=Date.parse(debt.due+'T12:00:00Z')+limit*86400000;
+    if(at>next)return [];
+    return [{client:c,invoice:debt.row,date:new Date(at).toISOString().slice(0,10),limit,eligible:at<=Date.parse(today+'T12:00:00Z')}];
+  }).sort((a,b)=>a.date.localeCompare(b.date)||text(a.client.name).localeCompare(text(b.client.name),'pt-BR'));
+}

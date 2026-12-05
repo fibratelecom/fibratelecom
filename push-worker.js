@@ -287,7 +287,7 @@ function cashbackAutomaticEvents(state){
     if(text(item?.type).toLowerCase()!=='credit'||!recentTimestamp(item?.created_at,36))continue;
     const clientId=Number(item?.client_id)||0,amount=Math.max(0,Math.round(Number(item?.amount_cents)||0)),balance=Math.max(0,Math.round(Number(item?.balance_after_cents)||0)),id=text(item?.id)||`${item?.invoice_id||'cashback'}:${item?.created_at||''}`;
     if(!clientId||!amount)continue;
-    events.push({key:`cashback:${id}`,clientId,type:'cashback recebido',title:'Cashback recebido',body:`Você recebeu ${brl(amount)} de cashback.${text(item?.source)==='manual_add'&&text(item?.reason)?` Motivo: ${text(item.reason).slice(0,300)}.`:''} Seu saldo agora é ${brl(balance)}.`,url:'/#cashback'});
+    events.push({key:`cashback:${id}`,clientId,type:'cashback recebido',title:'Cashback recebido',body:`Você recebeu ${brl(amount)} de cashback. Seu saldo agora é ${brl(balance)}.`,url:'/#cashback'});
   }
   return events;
 }
@@ -295,8 +295,8 @@ function cashbackAutomaticEvents(state){
 async function scanAutomaticEvents(env){
   if(!env?.PROVEDOR_DB)return {scanned:false};
   const sql=null,db=env.PROVEDOR_DB;await ensurePushTables(db);const state=await loadState(env),today=brazilDateKey(),tomorrow=addDaysKey(today,1),yesterday=addDaysKey(today,-1),events=[];
-  events.push(...cashbackAutomaticEvents(state).reverse());
   for(const invoice of Array.isArray(state?.invoices)?state.invoices:[])events.push(...invoiceAutomaticEvents(invoice,today,tomorrow,yesterday));
+  events.push(...cashbackAutomaticEvents(state));
   const unique=[...new Map(events.map(event=>[event.key,event])).values()].slice(0,250);let sent=0,failed=0,skipped=0;
   for(const event of unique){try{const result=await sendAutomaticEvent(db,sql,env,event);if(result?.skipped)skipped++;else{sent+=Number(result?.sent)||0;failed+=Number(result?.failed)||0}}catch(error){failed++;console.error('Provedor Plus: falha ao enviar notificação automática.',event?.type,error)}}
   return {scanned:true,events:unique.length,sent,failed,skipped};
@@ -308,7 +308,6 @@ async function shouldScanAfterRequest(request){
   if(path==='/api/customer-portal'&&url.searchParams.get('mp_webhook')==='1')return true;
   let action='';try{const body=await request.clone().json();action=text(body?.action).toLowerCase()}catch{}
   if(path==='/api/cloud-state')return action==='state.save';
-  if(path==='/api/cloud-data')return action==='cashback.wallet.adjust';
   if(path!=='/api/customer-portal')return false;
   return AUTOMATIC_SCAN_PORTAL_ACTIONS.has(action);
 }

@@ -1,4 +1,4 @@
-const BUILD = '20261205-cashback';
+const BUILD = '20261204-acesso-roteador';
 const root = document.querySelector('#app');
 let lastValidationToastAt = 0;
 

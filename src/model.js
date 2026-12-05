@@ -236,3 +236,33 @@ export function dashboardStats({ state = {}, clients = [], protocols = [], ticke
   const openProtocols = support.filter((item) => !ticketClosed(item)).length;
   return { active, blocked, overdue, paidRevenue, openProtocols, invoices };
 }
+
+// Resumo da Central: somente dados já carregados, sem consultas adicionais.
+export function dashboardFinancial(invoices = [], period = 'month', range = {}, now = new Date(), settings = {}) {
+  const today = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+  const [year,month] = today.split('-').map(Number);
+  const monthDate = (offset, end = false) => new Date(Date.UTC(year, month - 1 + offset + (end ? 1 : 0), end ? 0 : 1)).toISOString().slice(0,10);
+  const validDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(text(value));
+  const dateKey = (value) => {const raw=text(value),direct=raw.match(/^(\d{4}-\d{2}-\d{2})/);return direct?direct[1]:'';};
+  const dueDay = row => dateKey(row.due_date || row.dueDate);
+  const paymentDay = row => dateKey(row.paid_at || row.bank_paid_at || row.paidAt);
+  const start = period==='today'?today:period==='previous'?monthDate(-1):period==='custom'&&validDay(range.start)?range.start:monthDate(0);
+  const end = period==='today'?today:period==='previous'?monthDate(-1,true):period==='custom'&&validDay(range.end)?range.end:monthDate(0,true);
+  const rows = arr(invoices).filter(row => !canceledInvoice(row));
+  const paid = rows.filter(paidInvoice), open = rows.filter(openInvoice);
+  const sum = (items,fn) => items.reduce((total,row)=>total+fn(row),0);
+  const inRange = (day,from,to) => Boolean(day && day>=from && day<=to);
+  const metrics = (from,to) => {
+    const due=rows.filter(row=>inRange(dueDay(row),from,to));
+    const pending=open.filter(row=>inRange(dueDay(row),from,to));
+    const late=pending.filter(row=>overdueInvoice(row,today));
+    return {received:sum(paid.filter(row=>inRange(paymentDay(row),from,to)),invoiceReceivedCents),
+      expected:sum(due,invoiceCents),receivable:sum(pending,invoiceCents),
+      overdue:sum(late,row=>invoiceLateBreakdown(row,settings,today).totalCents),
+      overdueBase:sum(late,invoiceCents),overdueCount:late.length};
+  };
+  const history=Array.from({length:6},(_,index)=>{const offset=index-5,from=monthDate(offset);return {month:from.slice(0,7),...metrics(from,monthDate(offset,true))};});
+  const nextDay=new Date(Date.parse(today+'T12:00:00Z')+7*86400000).toISOString().slice(0,10);
+  const upcoming=open.filter(row=>inRange(dueDay(row),today,nextDay));
+  return {today,start,end,...metrics(start,end),history,upcomingCount:upcoming.length,upcomingValue:sum(upcoming,invoiceCents),paidWithoutDate:paid.filter(row=>!paymentDay(row)).length};
+}

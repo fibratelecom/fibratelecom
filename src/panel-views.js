@@ -1,5 +1,5 @@
-import { clientCashbackBalanceCents, clientName, dashboardStats, dateLabel, invoiceCashbackUsedCents, invoiceCents, invoiceLateBreakdown, invoiceReceivedCents, money, normalized, openInvoice, overdueInvoice, paidInvoice, paymentGroup, text, ticketClosed, ticketNumber, ticketOverdue } from './model.js';
-import { actions, button, checkbox, empty, esc, field, formatPhone, option, pageActions, selectField, status, table, textareaField } from './ui-kit.js';
+import { clientCashbackBalanceCents, clientName, dashboardStats, dashboardFinancial, dateLabel, invoiceCashbackUsedCents, invoiceCents, invoiceLateBreakdown, invoiceReceivedCents, money, normalized, openInvoice, overdueInvoice, paidInvoice, paymentGroup, text, ticketClosed, ticketNumber, ticketOverdue } from './model.js';
+import { actions, button, checkbox, empty, esc, field, formatPhone, hasPermission, option, pageActions, selectField, status, table, textareaField } from './ui-kit.js';
 
 export function createViews(ctx){
   const {user,state,clients,contracts,routers,data,protocols,employees,bankSafe,pushStats,pushOps,stories,storySummary}=ctx;
@@ -23,11 +23,50 @@ export function createViews(ctx){
   const tableSearch=(placeholder)=>`<section class="summary-bar"><div><span>Pesquisa rápida</span></div><div class="summary-actions" style="width:min(430px,100%)"><input type="search" aria-label="${esc(placeholder)}" placeholder="${esc(placeholder)}" autocomplete="off" style="width:100%;min-height:42px;padding:0 13px;border:1px solid #ddd4e3;border-radius:12px;background:#fff;color:#2d2233;outline:none" oninput="const q=this.value.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();const scope=this.closest('[data-table-filter-scope]');scope?.querySelectorAll('.table-wrap tbody tr').forEach(r=>{const t=((r.dataset.search||'')+' '+r.textContent).toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');r.hidden=Boolean(q)&&!t.includes(q)})"></div></section>`;
 
   function dashboardView(){
-    const s=dashboardStats({state,clients,protocols,tickets:data.tickets.length?data.tickets:null}),recent=[...s.invoices].sort((a,b)=>String(b.created_at||b.due_date||'').localeCompare(String(a.created_at||a.due_date||''))).slice(0,6),live=connectionSummary(),onlineLabel=live.ready?live.online:'…',offlineLabel=live.ready?live.offline:'…';
-    return `${pageActions(button('+ Novo cliente','new-client','','primary'))}
-      <section class="stats"><article class="stat-card" data-view="clients" title="Abrir Clientes e Conexões"><span>Clientes cadastrados</span><strong>${clients.length}</strong><small>cadastros únicos no Provedor Plus</small></article><article class="stat-card featured" data-view="clients" title="Abrir conexões online"><span>Conexões online</span><strong>${onlineLabel}</strong><small>${live.monitored} acesso(s) PPPoE monitorado(s)</small></article><article class="stat-card" data-view="clients" title="Abrir conexões offline"><span>Conexões offline</span><strong>${offlineLabel}</strong><small>atualização automática pelo MikroTik</small></article><article class="stat-card" data-view="clients" title="Abrir acessos suspensos"><span>Suspensos</span><strong>${live.suspended}</strong><small>separados dos offline comuns</small></article><article class="stat-card"><span>Mensalidades vencidas</span><strong>${s.overdue}</strong><small>necessitam cobrança</small></article><article class="stat-card"><span>Chamados abertos</span><strong>${s.openProtocols}</strong><small>fila de atendimento</small></article><article class="stat-card"><span>Receita recebida</span><strong>${money(s.paidRevenue,true)}</strong><small>valor efetivamente pago após cashback</small></article></section>
-      <section class="quick-grid"><button data-action="new-invoice"><b>＋</b><span>Gerar mensalidade</span></button><button data-action="new-protocol"><b>◫</b><span>Abrir chamado</span></button><button data-view="routers"><b>⌁</b><span>Operar MikroTik</span></button><button data-view="integrations"><b>⇄</b><span>Mercado Pago / Efí</span></button></section>
-      <article class="panel-card"><div class="panel-title"><div><span>Financeiro</span><h3>Mensalidades recentes</h3></div>${button('Ver todas','go-invoices')}</div>${recent.length?table(['Referência','Cliente','Vencimento','Valor','Status'],recent.map((x)=>`<tr><td>${esc(x.reference||x.competency||x.id)}</td><td>${esc(clientLabel(x))}</td><td>${dateLabel(x.due_date)}</td><td><strong>${money(invoiceCents(x),true)}</strong>${paidValueNote(x)}</td><td>${status(invoiceStatusLabel(x))}</td></tr>`)):empty('Sem mensalidades','Cadastre ou gere uma mensalidade para iniciar o financeiro.')}</article>`;
+    const s=dashboardStats({state,clients,protocols,tickets:data.tickets.length?data.tickets:null}),live=connectionSummary();
+    const period=ctx.dashboardPeriod||'month',financial=dashboardFinancial(data.invoices,period,ctx.dashboardRange||{},new Date(),state.settings||{});
+    const card=(label,value,icon,tone,note,view,permission)=>{
+      const canOpen=hasPermission(user,permission);
+      return `<${canOpen?'button type="button"':'article'} class="central-metric ${tone}" ${canOpen?`data-view="${view}" title="Abrir ${esc(label)}"`:''}><span class="central-icon" aria-hidden="true">${icon}</span><span class="central-metric-label">${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(note)}</small></${canOpen?'button':'article'}>`;
+    };
+    const financeCard=(label,value,icon,tone,note)=>card(label,money(value,true),icon,tone,note,'finance','finance');
+    const max=Math.max(1,...financial.history.flatMap(x=>[x.received,x.receivable]));
+    const monthLabel=key=>new Intl.DateTimeFormat('pt-BR',{month:'short',year:'2-digit',timeZone:'UTC'}).format(new Date(key+'-01T12:00:00Z'));
+    const chart=financial.history.map(x=>`<div class="central-chart-month"><div class="central-chart-bars"><div class="central-bar received" style="--bar-height:${100*x.received/max}%" title="Recebido: ${esc(money(x.received,true))}" aria-label="Recebido: ${esc(money(x.received,true))}"></div><div class="central-bar pending" style="--bar-height:${100*x.receivable/max}%" title="Em aberto: ${esc(money(x.receivable,true))}" aria-label="Em aberto: ${esc(money(x.receivable,true))}"></div></div><b>${esc(monthLabel(x.month))}</b><small class="central-chart-value received-text">${esc(money(x.received,true))}</small><small class="central-chart-value pending-text">${esc(money(x.receivable,true))}</small></div>`).join('');
+    const visits=data.tickets.filter(x=>!ticketClosed(x)&&(x.scheduled_at||/aguardando (visita|técnico|tecnico)/i.test(text(x.status)))).length;
+    const defaultRate=financial.expected?100*financial.overdueBase/financial.expected:0;
+    const events=isAdmin?[...data.audit].filter(x=>x.created_at).sort((a,b)=>text(b.created_at).localeCompare(text(a.created_at))).slice(0,5):[];
+    const payments=(hasPermission(user,'finance')?[...data.invoices]:[]).filter(x=>paidInvoice(x)&&(x.paid_at||x.bank_paid_at||x.paidAt)).sort((a,b)=>text(b.paid_at||b.bank_paid_at||b.paidAt).localeCompare(text(a.paid_at||a.bank_paid_at||a.paidAt))).slice(0,5);
+    const activity=events.length?events.map(x=>({title:text(x.action)||'Operação registrada',detail:text(x.description)||text(x.entity)||'Sistema',date:x.created_at})):payments.map(x=>({title:'Pagamento recebido',detail:`${clientLabel(x)} · ${money(invoiceReceivedCents(x),true)}`,date:x.paid_at||x.bank_paid_at||x.paidAt}));
+    return `<div class="central-dashboard">
+      <section class="central-operational" aria-label="Indicadores operacionais">
+        ${card('Clientes cadastrados',clients.length,'◉','purple','Total de cadastros','clients','clients')}
+        ${card('Online',live.ready?live.online:'…','●','green','Acessos conectados','routers','network')}
+        ${card('Offline',live.ready?live.offline:'…','◌','red','Acessos desconectados','routers','network')}
+        ${card('Suspensos',live.suspended,'Ⅱ','orange','Acessos bloqueados','clients','clients')}
+        ${card('Faturas vencidas',s.overdue,'▤','red','Necessitam cobrança','invoices','billing')}
+        ${card('O.S abertas',s.openProtocols,'◫','blue','Fila de atendimento','protocols','tickets')}
+      </section>
+      <section class="central-finance" aria-label="Resumo financeiro">
+        <header class="central-section-head"><h3>Resumo financeiro</h3><div class="central-filters"><select data-dashboard-period aria-label="Período financeiro">${[['month','Este mês'],['previous','Mês anterior'],['today','Hoje'],['custom','Personalizado']].map(([key,label])=>option(key,label,period)).join('')}</select>${period==='custom'?`<label>De <input type="date" data-dashboard-start value="${esc(financial.start)}" ></label><label>Até <input type="date" data-dashboard-end value="${esc(financial.end)}" ></label>`:''}</div></header>
+        <div class="central-finance-grid">
+          ${financeCard('Receita recebida',financial.received,'↙','green','Valor efetivamente recebido')}
+          ${financeCard('Receita prevista',financial.expected,'◈','purple','Faturas do período')}
+          ${financeCard('A receber',financial.receivable,'◷','blue','Saldo em aberto')}
+          ${financeCard('Em atraso',financial.overdue,'!','red','Inclui juros e multa aplicáveis')}
+        </div>
+        ${financial.paidWithoutDate?`<small class="central-data-note">${financial.paidWithoutDate} fatura(s) paga(s) sem data de recebimento não entram nos totais por período.</small>`:''}
+      </section>
+      <section class="central-lower">
+        <article class="central-panel central-evolution"><header class="central-section-head"><h3>Evolução financeira</h3><span>Últimos 6 meses</span></header><div class="central-legend"><span><i class="received"></i>Recebido</span><span><i class="pending"></i>Em aberto</span></div><div class="central-chart" aria-label="Recebimentos por mês e saldo atualmente em aberto por vencimento">${chart}</div><small class="central-data-note">Recebido por data de pagamento; em aberto por vencimento.</small></article>
+        <article class="central-panel"><header class="central-section-head"><h3>Alertas</h3></header><div class="central-alerts">
+          <div><span class="central-icon blue">◷</span><div><strong>Próximos vencimentos</strong><small>Hoje e até 7 dias · ${esc(money(financial.upcomingValue,true))}</small></div><b>${financial.upcomingCount}</b></div>
+          <div><span class="central-icon orange">%</span><div><strong>Inadimplência</strong><small>Valor vencido / previsto no período</small></div><b>${defaultRate.toLocaleString('pt-BR',{maximumFractionDigits:1})}%</b></div>
+          <div><span class="central-icon purple">◫</span><div><strong>Visitas técnicas</strong><small>Agendadas ou aguardando visita</small></div><b>${visits}</b></div>
+        </div></article>
+      </section>
+      <article class="central-panel"><header class="central-section-head"><h3>Atividades recentes</h3>${isAdmin?'<button type="button" class="btn secondary" data-view="history">Ver histórico</button>':''}</header><div class="central-activities">${activity.length?activity.map(x=>`<div><span class="central-icon purple" aria-hidden="true">◷</span><div><strong>${esc(x.title)}</strong><small>${esc(x.detail)}</small></div><time>${esc(dateLabel(x.date,true))}</time></div>`).join(''):'<p class="central-data-note">Nenhuma atividade registrada.</p>'}</div></article>
+    </div>`;
   }
 
   function clientsView(){

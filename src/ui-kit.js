@@ -2,7 +2,7 @@ import { statusKind, text } from './model.js';
 
 const BASE_NAV = [
   ['dashboard','Central','⌂'],['clients','Clientes','◉'],['plans','Planos','◇'],['invoices','Mensalidades','▤'],
-  ['finance','Financeiro','◈'],['cashback','Cashback','◆'],['routers','Rede','⌁'],['protocols','Atendimento','◫'],
+  ['finance','Financeiro','◈'],['cashback','Cashback','◆'],['routers','Rede','⌁'],['protocols','O.S','◫'],
   ['employees','Equipe','◎'],['communication','Comunicação','✦'],['integrations','Integrações','⇄'],
   ['settings','Automação','⚙'],['history','Auditoria','◷'],
 ];

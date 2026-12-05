@@ -1,5 +1,5 @@
 import {panelToast} from './src/ui-kit.js';
-const BUILD = '20261205-financeiro-tabelas';
+const BUILD = '20261205-financeiro-sem-relatorios';
 const root = document.querySelector('#app');
 let lastValidationToastAt = 0;
 

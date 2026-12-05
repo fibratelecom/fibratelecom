@@ -1,5 +1,5 @@
 import {panelToast} from './src/ui-kit.js';
-const BUILD = '20261205-mobile-botoes';
+const BUILD = '20261205-mobile-novo-cliente';
 const root = document.querySelector('#app');
 let lastValidationToastAt = 0;
 

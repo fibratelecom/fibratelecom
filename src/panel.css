@@ -268,6 +268,10 @@
   .app-shell .client-summary strong{font-size:23px;line-height:1.25}
   .app-shell .client-summary .cell-note{color:#f1e6ff;font-size:11px}
   .app-shell .client-summary .summary-actions>.btn{background:#ffffff20;border:1px solid #ffffff50;color:#fff;min-height:40px;box-shadow:none;text-decoration:none}
+  .app-shell .clients-page:has(.mobile-new-client)>.page-head{display:none}
+  .app-shell .clients-page .client-summary .summary-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;width:100%;gap:8px}
+  .app-shell .clients-page .client-summary .summary-actions>.btn{flex:0 0 auto;min-height:40px;height:40px;padding:0 12px;border-radius:10px;font-size:11px;white-space:nowrap}
+  .app-shell .clients-page .client-summary .summary-actions>.mobile-new-client{background:#fff;border-color:#fff;color:#6424af}
   .app-shell .mobile-client-filters{display:flex!important;gap:5px;flex-wrap:wrap;margin:0 0 12px}
   .app-shell .mobile-client-filters button{flex:1 1 auto;min-height:40px;padding:7px 9px;border:1px solid #e0d6e9;border-radius:999px;background:#fff;color:#51415e;font:inherit;font-size:11px;font-weight:750;cursor:pointer}
   .app-shell .mobile-client-filters button[aria-pressed="true"]{background:#7526d4;border-color:#7526d4;color:#fff}

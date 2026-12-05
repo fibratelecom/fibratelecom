@@ -360,7 +360,7 @@ function manuallySettledClients(previous, saved) {
 
 export async function handleNativeCloudState(request,env){
   if(request.method!=='POST')return apiJson({ok:false,error:'Método não permitido.'},405,{'x-provedor-plus-edge':'cloudflare-native-state'});const sql=authSqlFor(env);
-  try{await requireAuth(request,sql);const body=await bodyOf(request),action=text(body?.action),data=body?.data||{};let result;
+  try{const current=await requireAuth(request,sql);const body=await bodyOf(request),action=text(body?.action),data=body?.data||{};let result;
     if(action==='state.get'){
       const row=await getStateD1(env);
       if(!row)result={state:null,updated_at:null};
@@ -374,6 +374,7 @@ export async function handleNativeCloudState(request,env){
       if(!data.state||typeof data.state!=='object'||Array.isArray(data.state))throw Object.assign(new Error('Estado do gerenciador inválido.'),{statusCode:400});
       const previous=await getStateD1(env),expectedAt=text(data.baseUpdatedAt),actualAt=previous?.updated_at,expectedTime=Date.parse(expectedAt),actualTime=Date.parse(text(actualAt));
       if(expectedAt&&actualAt&&Number.isFinite(expectedTime)&&Number.isFinite(actualTime)&&expectedTime!==actualTime)throw Object.assign(new Error('O estado foi atualizado em outro acesso. Recarregando para mesclar as alterações.'),{statusCode:409});
+      if(current.user.role!=='admin'&&Array.isArray(data.state.tickets)){const existing=await readTicketsD1(env,previous?.value?.tickets),ids=new Set(data.state.tickets.map(t=>String(t.id)));if(existing.tickets.some(t=>!ids.has(String(t.id))))throw Object.assign(new Error('Somente o administrador pode excluir chamados.'),{statusCode:403});}
       const merged=preservePortalState(data.state,previous?.value),clean=sanitize(merged);await syncNativePlanCatalog(sql,clean,env);
       let ticketsOnD1=false;if(Array.isArray(clean.tickets)&&env?.PROVEDOR_DB)ticketsOnD1=await saveTicketsD1(env,clean.tickets);
       let auditOnD1=false;if(Array.isArray(clean.audit)&&env?.PROVEDOR_DB)auditOnD1=await saveAuditD1(env,clean.audit);

@@ -288,8 +288,9 @@ function cashbackAutomaticEvents(state){
     if((!removed&&text(item?.type).toLowerCase()!=='credit')||!recentTimestamp(item?.created_at,36))continue;
     const clientId=Number(item?.client_id)||0,amount=Math.max(0,Math.round(Number(item?.amount_cents)||0)),balance=Math.max(0,Math.round(Number(item?.balance_after_cents)||0)),id=text(item?.id)||`${item?.invoice_id||'cashback'}:${item?.created_at||''}`;
     if(!clientId||!amount)continue;
-    if(removed){events.push({key:`cashback:${id}`,clientId,type:'cashback retirado',title:'Cashback retirado',body:`Foi retirado ${brl(amount)} do seu cashback. Seu saldo agora é ${brl(balance)}.`,url:'/#cashback'});continue;}
-    events.push({key:`cashback:${id}`,clientId,type:'cashback recebido',title:'Cashback recebido',body:`Você recebeu ${brl(amount)} de cashback. Seu saldo agora é ${brl(balance)}.`,url:'/#cashback'});
+    const reason=(removed||item.source==='manual_add')?text(item.reason).slice(0,300):'';
+    if(removed){events.push({key:`cashback:${id}`,clientId,type:'cashback retirado',title:'Cashback retirado',body:`Foi retirado ${brl(amount)} do seu cashback.${reason?'\nMotivo: '+reason+'\nSaldo atualizado: '+brl(balance)+'.':' Seu saldo agora é '+brl(balance)+'.'}`,url:'/#cashback'});continue;}
+    events.push({key:`cashback:${id}`,clientId,type:'cashback recebido',title:'Cashback recebido',body:`Você recebeu ${brl(amount)} de cashback.${reason?'\nMotivo: '+reason+'\nSaldo atualizado: '+brl(balance)+'.':' Seu saldo agora é '+brl(balance)+'.'}`,url:'/#cashback'});
   }
   return events;
 }

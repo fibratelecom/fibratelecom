@@ -1,15 +1,10 @@
-const BUILD = '20261204-acesso-roteador';
+import {panelToast} from './src/ui-kit.js';
+const BUILD = '20261205-notificacoes-painel';
 const root = document.querySelector('#app');
 let lastValidationToastAt = 0;
 
 function showRuntimeMessage(message, kind = 'error') {
-  const host = root?.querySelector('#toast-root');
-  if (!host) return;
-  const toast = document.createElement('div');
-  toast.className = `toast ${kind}`;
-  toast.textContent = String(message || 'Falha inesperada no painel.');
-  host.appendChild(toast);
-  setTimeout(() => toast.remove(), kind === 'error' ? 7000 : 2500);
+  panelToast(root,message,kind);
 }
 
 function showRuntimeError(value) {
@@ -52,7 +47,6 @@ root?.addEventListener('click', (event) => {
   }
   const original = button.textContent;
   button.textContent = 'Processando…';
-  showRuntimeMessage(`Clique recebido · ${form.getAttribute('id') || 'formulário'}`, 'success');
   setTimeout(() => {
     if (button.isConnected && button.textContent === 'Processando…') button.textContent = original;
   }, 12000);
@@ -348,13 +342,6 @@ root?.addEventListener('input', (event) => {
   applyFinancePaymentPage(scope, 1);
 });
 
-// Este observador roda antes do controlador e comprova que a validação nativa liberou
-// a submissão. Não cancela nem altera o evento.
-root?.addEventListener('submit', (event) => {
-  const form = event.target instanceof HTMLFormElement ? event.target : null;
-  if (!form) return;
-  showRuntimeMessage(`Enviando · ${form.getAttribute('id') || 'formulário'}`, 'success');
-}, true);
 
 async function refreshPanelModules() {
   const paths = ['/src/model.js', '/src/ui-kit.js', '/src/panel-forms.js', '/src/panel-views.js'];

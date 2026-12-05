@@ -264,7 +264,12 @@ export function dashboardFinancial(invoices = [], period = 'month', range = {}, 
   const history=Array.from({length:6},(_,index)=>{const offset=index-5,from=monthDate(offset);return {month:from.slice(0,7),...metrics(from,monthDate(offset,true))};});
   const nextDay=new Date(Date.parse(today+'T12:00:00Z')+7*86400000).toISOString().slice(0,10);
   const upcoming=open.filter(row=>inRange(dueDay(row),today,nextDay));
-  return {today,start,end,...metrics(start,end),history,upcomingCount:upcoming.length,upcomingValue:sum(upcoming,invoiceCents),paidWithoutDate:paid.filter(row=>!paymentDay(row)).length};
+  // O cartão de atraso deve acompanhar o contador de faturas vencidas,
+  // independentemente do período selecionado para os demais indicadores.
+  const overdueToday=dateKeyInTimeZone(now);
+  const allOverdue=open.filter(row=>overdueInvoice(row,overdueToday));
+  const overdueTotal=sum(allOverdue,row=>invoiceLateBreakdown(row,settings,overdueToday).totalCents);
+  return {today,start,end,...metrics(start,end),overdueTotal,history,upcomingCount:upcoming.length,upcomingValue:sum(upcoming,invoiceCents),paidWithoutDate:paid.filter(row=>!paymentDay(row)).length};
 }
 
 // Financeiro: recortes de leitura compartilhados pelo painel e pelos relatórios.

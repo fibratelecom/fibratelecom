@@ -54,7 +54,7 @@ export function createViews(ctx){
           ${financeCard('Receita recebida',financial.received,'↙','green','Valor efetivamente recebido')}
           ${financeCard('Receita prevista',financial.expected,'◈','purple','Faturas do período')}
           ${financeCard('A receber',financial.receivable,'◷','blue','Saldo em aberto')}
-          ${financeCard('Em atraso',financial.overdue,'!','red','Inclui juros e multa aplicáveis')}
+          ${financeCard('Em atraso',financial.overdueTotal,'!','red','Todas as competências · juros e multa')}
         </div>
         ${financial.paidWithoutDate?`<small class="central-data-note">${financial.paidWithoutDate} fatura(s) paga(s) sem data de recebimento não entram nos totais por período.</small>`:''}
       </section>

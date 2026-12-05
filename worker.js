@@ -318,6 +318,13 @@ async function handleProtocols(request,env){
     let body={};try{body=await request.json()}catch{}
     const action=text(body?.action),data=body?.data||{};let result;
     if(action==='create')result=await createProtocolRecord(env,{clientId:data.clientId,category:data.category,subject:data.subject,source:'provedor-plus',status:data.status||'Aberto',createdByUserId:user?.id,createdByName:user?.name,details:data.details});
+    else if(action==='list'&&data.history===true){
+      await requirePanelPermission(request,env,'tickets');
+      const clientId=Number(data.clientId)||0;if(!clientId)throw Object.assign(new Error('Cliente inválido.'),{statusCode:400});
+      await ensureProtocolTable(env);
+      const rows=await d1Rows(env.PROVEDOR_DB.prepare('SELECT * FROM pp_protocols WHERE client_id=? ORDER BY created_at DESC,id DESC').bind(clientId));
+      result=rows.map(row=>{let details={};try{details=JSON.parse(row.details||'{}')}catch{}return {...safeProtocol(row),details}});
+    }
     else if(action==='list')result=await listProtocolRecords(env,data.clientId,data.limit);
     else if(action==='close')result=await closeProtocolRecord(env,data.protocol,data.status||'Concluído');
     else throw Object.assign(new Error('Ação de protocolo não permitida.'),{statusCode:400});

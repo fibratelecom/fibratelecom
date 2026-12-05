@@ -1,5 +1,5 @@
 import {panelToast} from './src/ui-kit.js';
-const BUILD = '20261205-chamados-lista';
+const BUILD = '20261205-chamados-botao';
 const root = document.querySelector('#app');
 let lastValidationToastAt = 0;
 

@@ -32,7 +32,7 @@
   .status-header-actions{margin-left:auto;align-items:center;flex-wrap:nowrap;gap:6px}.status-header-actions .live-pill,.status-header-actions .user-meta,.status-header-actions .avatar{display:none}
   .status-header .round-action{width:34px;height:34px;min-width:34px;border-radius:10px}.status-header .exit-button{display:inline-flex!important;align-items:center;justify-content:center;height:34px;padding:0 9px;border-radius:10px}
   .pwa-header-action{min-height:34px;max-width:104px;padding:0 9px;overflow:hidden;text-overflow:ellipsis;font-size:8px}.pwa-header-action[data-pwa-install]{max-width:82px}
-  .module-nav{width:calc(100% - 16px)!important;margin:8px auto 0!important;padding:7px!important;border-radius:16px!important}.module-tab{height:42px;min-width:0;padding:0 6px}
+
   .status-workspace{padding:18px 10px calc(34px + env(safe-area-inset-bottom))}
   .status-workspace .page-head{margin-top:4px}.status-workspace .page-head h1,.status-workspace .page-head h2{font-size:clamp(24px,8vw,30px)}
   .panel-card,.settings-card,.provider-card{border-radius:16px}.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -41,7 +41,7 @@
 }
 @media(max-width:430px){
   .status-brand small{display:none}.status-header-actions{gap:5px}.pwa-header-action.push{max-width:104px;overflow:hidden;text-overflow:ellipsis}
-  .status-header .exit-button{font-size:9px}.module-nav{width:calc(100% - 10px)!important}.module-tab{font-size:10px;gap:4px;padding:0 4px}
+  .status-header .exit-button{font-size:9px}
   .status-workspace{padding-left:8px;padding-right:8px}.panel-card,.settings-card,.provider-card{padding:15px}
 }
 
@@ -69,3 +69,22 @@
 .tickets-page .ticket-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tickets-page .ticket-stats .stat-card{min-height:84px;padding:14px}.tickets-page .ticket-filter-row{display:flex;align-items:center;gap:8px;margin:12px 0}.tickets-page .ticket-filter-row input,.tickets-page .ticket-filter-row select{min-height:42px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:0 12px;color:#2d2233;font-size:12px}.tickets-page .ticket-filter-row input{flex:1;min-width:0}.tickets-page .ticket-filter-row select{max-width:45%}.tickets-page .row-actions{flex-wrap:wrap;min-width:0;justify-content:flex-end}.tickets-page .page-head p:empty{display:none}
 
 .tickets-page .ticket-filter-row>.btn{height:42px;flex:none}@media(max-width:600px){.tickets-page .ticket-filter-row{flex-wrap:wrap}.tickets-page .ticket-filter-row input{flex:1 0 100%}.tickets-page .ticket-filter-row select{flex:1;max-width:none}}
+
+/* Menu lateral do painel: recolhimento local, sem consultas adicionais. */
+.app-shell{display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:auto 1fr auto}
+.app-shell.menu-collapsed{grid-template-columns:68px minmax(0,1fr)}
+.app-shell>.status-header,.app-shell>.status-workspace,.app-shell>.app-footer{grid-column:2;min-width:0}
+.app-shell>.status-header{grid-row:1}
+.app-shell>.status-workspace{grid-row:2;width:100%}
+.app-shell>.app-footer{grid-row:3}
+.app-shell>#modal-root,.app-shell>#toast-root{grid-column:2;grid-row:3;height:0;min-width:0}
+.menu-toggle{flex:0 0 38px;font-size:19px}
+@media(max-width:720px){
+  .app-shell,.app-shell.menu-collapsed{grid-template-columns:minmax(0,1fr)}
+  .app-shell>.status-header,.app-shell>.status-workspace,.app-shell>.app-footer,.app-shell>#modal-root,.app-shell>#toast-root{grid-column:1}
+  .app-shell>.module-nav{position:fixed;top:0;left:0;width:220px;padding-top:max(18px,env(safe-area-inset-top));box-shadow:12px 0 35px #24103240}
+  .app-shell.menu-collapsed>.module-nav{display:none}
+  .app-shell:not(.menu-collapsed)>.status-header{z-index:22;margin-left:220px}
+  .app-shell:not(.menu-collapsed)>.status-header .status-header-actions,.app-shell:not(.menu-collapsed)>.status-header #page-title{display:none}
+  .menu-toggle{flex-basis:34px}
+}

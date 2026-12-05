@@ -131,3 +131,24 @@ export function shellTemplate(user){
   const installAction='<button class="pwa-header-action" data-pwa-install type="button" hidden>Instalar aplicativo</button>';
   return `<div class="app-shell"><header class="status-header"><div class="status-brand"><span class="brand-symbol">F+</span><div><strong>Provedor Plus</strong><small id="page-title">Central</small></div></div><div class="status-header-actions">${installAction}<span class="live-pill"><i></i> Sistema online</span><button class="round-action" data-action="refresh" type="button" title="Atualizar">↻</button><div class="avatar">${initial}</div><div class="user-meta"><strong>${esc(user?.name||'Administrador')}</strong><small>${esc(user?.role||'admin')}</small></div><button class="exit-button" data-action="logout" type="button">Sair</button></div></header><nav class="module-nav" id="module-nav" style="position:relative;top:auto;margin:14px auto 0">${nav}</nav><main class="status-workspace" id="content"><div class="loading-card"><span class="loader"></span>Carregando operação...</div></main><footer class="app-footer"><span>Provedor Plus</span><span>•</span><span>Fibra+ Operações</span></footer><div id="modal-root"></div><div id="toast-root"></div></div>`;
 }
+
+export function panelToast(root,message,kind='success'){
+  const host=root?.querySelector('#toast-root');
+  if(!host)return;
+  const raw=String(message||'Não foi possível concluir a operação.').trim();
+  const technical=/\b(?:is not defined|is not a function|cannot read properties|failed to fetch|networkerror|unexpected token|undefined is not|load failed|request failed|internal server error)\b/i;
+  const safe=technical.test(raw)?'Não foi possível concluir a operação. Tente novamente.':raw;
+  if(safe!==raw)console.error('Provedor Plus:',raw);
+  const type=kind==='error'?'error':kind==='success'?'success':'warning';
+  const toast=document.createElement('div');
+  toast.className='toast '+type;
+  toast.setAttribute('role',type==='error'?'alert':'status');
+  const icon=document.createElement('span');
+  icon.setAttribute('aria-hidden','true');
+  icon.textContent=type==='success'?'✓':type==='error'?'×':'!';
+  const label=document.createElement('span');
+  label.textContent=safe;
+  toast.append(icon,label);
+  host.replaceChildren(toast);
+  setTimeout(()=>toast.remove(),type==='error'?7000:5000);
+}

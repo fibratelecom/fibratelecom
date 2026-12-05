@@ -232,10 +232,17 @@ function preservePortalState(incoming,existing){
   for(const item of remoteTransactions){const id=String(item?.id||'');if(id&&!knownTransactions.has(id)){localTransactions.push(item);knownTransactions.add(id)}}
   if(localTransactions.length)state.cashback_transactions=localTransactions;
   const localClients=Array.isArray(state.clients)?[...state.clients]:[],remoteClients=Array.isArray(remote.clients)?remote.clients:[],clientIndex=new Map(localClients.map((item,i)=>[String(item?.id??''),i]));
+  const protectedDueInvoices=new Set();
   for(const remoteClient of remoteClients){
     const position=clientIndex.get(String(remoteClient?.id??''));if(position===undefined)continue;
     const localClient=localClients[position];if(!localClient||typeof localClient!=='object')continue;
-    if(remoteClient.cashback_balance_cents!==undefined||remoteClient.cashback_balance!==undefined)localClients[position]={...localClient,cashback_balance_cents:Math.max(0,Math.round(Number(remoteClient.cashback_balance_cents??Number(remoteClient.cashback_balance)*100)||0)),cashback_balance:Math.max(0,Number(remoteClient.cashback_balance_cents??Number(remoteClient.cashback_balance)*100)||0)/100,cashback_updated_at:remoteClient.cashback_updated_at||localClient.cashback_updated_at||null};
+    const remoteDueAt=Date.parse(remoteClient.due_date_change_last_at||''),localDueAt=Date.parse(localClient.due_date_change_last_at||'');
+    if(Number.isFinite(remoteDueAt)&&(!Number.isFinite(localDueAt)||remoteDueAt>localDueAt)){
+      const fields=['due_day','due_date_change_last_at','due_date_change_from_day','due_date_change_to_day','due_date_change_protocol','due_date_change_transition_invoice_id'];
+      localClients[position]={...localClient};for(const field of fields)if(Object.prototype.hasOwnProperty.call(remoteClient,field))localClients[position][field]=remoteClient[field];
+      if(remoteClient.due_date_change_transition_invoice_id)protectedDueInvoices.add(String(remoteClient.due_date_change_transition_invoice_id));
+    }
+    if(remoteClient.cashback_balance_cents!==undefined||remoteClient.cashback_balance!==undefined)localClients[position]={...localClients[position],cashback_balance_cents:Math.max(0,Math.round(Number(remoteClient.cashback_balance_cents??Number(remoteClient.cashback_balance)*100)||0)),cashback_balance:Math.max(0,Number(remoteClient.cashback_balance_cents??Number(remoteClient.cashback_balance)*100)||0)/100,cashback_updated_at:remoteClient.cashback_updated_at||localClient.cashback_updated_at||null};
   }
   if(localClients.length)state.clients=localClients;
   const localInvoices=Array.isArray(state.invoices)?[...state.invoices]:[],remoteInvoices=Array.isArray(remote.invoices)?remote.invoices:[],index=new Map(localInvoices.map((item,i)=>[String(item?.id??''),i]));
@@ -244,6 +251,7 @@ function preservePortalState(incoming,existing){
   const missing=value=>value===undefined||value===null||(typeof value==='string'&&!value.trim());
   for(const remoteInvoice of remoteInvoices){
     const key=String(remoteInvoice?.id??''),position=index.get(key);
+    if(protectedDueInvoices.has(key)&&remoteInvoice?.billing_origin==='due_date_change'){if(position===undefined){index.set(key,localInvoices.length);localInvoices.push(remoteInvoice)}else localInvoices[position]=remoteInvoice;continue}
     if(remoteInvoice?.negotiation_id){
       if(position===undefined){index.set(key,localInvoices.length);localInvoices.push(remoteInvoice);continue}
       const localInvoice=localInvoices[position];

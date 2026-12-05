@@ -1,7 +1,7 @@
 import {clientCashbackBalanceCents,clone,collections,formatBytes,formatRate,invoiceCents,invoiceLateBreakdown,invoiceReceivedCents,mergedClients,mergedRouters,money,nextContract,nextId,normalized,openInvoice,paidInvoice,text,ticketClosed,ticketNumber,ticketSlaDue} from './model.js';
 import {createForms} from './panel-forms.js';
 import {createViews} from './panel-views.js';
-import {esc,formatPhone,hasPermission,loginTemplate,moneyToCents,NAV,navAllowed,shellTemplate,status} from './ui-kit.js';
+import {esc,formatPhone,hasPermission,loginTemplate,moneyToCents,NAV,navAllowed,shellTemplate,status,panelToast} from './ui-kit.js';
 
 export function createPanel(root,api){
  const {authApi,stateApi,dataApi,bankApi,mikrotikApi,protocolApi,pushApi,pushOpsApi,storiesApi}=api;
@@ -13,7 +13,7 @@ export function createPanel(root,api){
  const client=id=>clients().find(x=>Number(x.id)===Number(id)),contract=id=>contracts().find(x=>String(x.id)===String(id)),router=id=>routers().find(x=>Number(x.id)===Number(id)),plan=id=>data().plans.find(x=>Number(x.id)===Number(id)),invoice=id=>data().invoices.find(x=>String(x.id)===String(id)),ticket=id=>data().tickets.find(x=>Number(x.id)===Number(id));
  const ctx=()=>({user,state,clients:clients(),contracts:contracts(),routers:routers(),data:data(),protocols,employees,bankSafe,pushStats,pushOps,stories,storySummary,byClient:client,byContract:contract,byRouter:router,byPlan:plan,byInvoice:invoice,byTicket:ticket});
  const now=()=>new Date().toISOString(),role=()=>String(user?.role||'').toLowerCase(),actor=()=>user?.name||user?.email||'Painel';
- function toast(msg,kind='success'){const n=document.createElement('div');n.className=`toast ${kind}`;n.textContent=msg;root.querySelector('#toast-root')?.append(n);setTimeout(()=>n.remove(),5000)}
+ function toast(msg,kind='success'){panelToast(root,msg,kind)}
  const invoiceListBodies = new WeakMap();
  function modal(title,body,wide=false){const h=root.querySelector('#modal-root');if(!h)return;const current=h.firstElementChild;if(current){current.querySelectorAll('[data-pp-busy]').forEach(el=>{el.disabled=false;delete el.dataset.ppBusy});modalStack.push(current)}h.innerHTML=`<div class="modal-backdrop"><section class="modal${wide?' wide':''}" role="dialog" aria-modal="true"><header><div><span class="section-label">Provedor Plus</span><h3>${esc(title)}</h3></div><button class="modal-x" data-action="close-modal" type="button">×</button></header><div class="modal-body">${typeof body === 'function' ? body() : body}</div></section></div>`;if(typeof body === 'function')invoiceListBodies.set(h.firstElementChild,body);return h.firstElementChild}
  function close(){const h=root.querySelector('#modal-root');if(!h)return;const previous=modalStack.pop();if(previous){

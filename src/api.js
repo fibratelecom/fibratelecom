@@ -299,7 +299,7 @@ export const mikrotikApi = Object.freeze({
 });
 
 export const protocolApi = Object.freeze({
-  list: (clientId = null, limit = 200) => request('/api/protocols', 'list', { clientId, limit }),
+  list: (clientId = null, limit = 200, history = false) => request('/api/protocols', 'list', { clientId, limit, ...(history ? {history:true} : {}) }),
   create: (data) => request('/api/protocols', 'create', data),
   close: (protocol, status = 'Concluído') => request('/api/protocols', 'close', { protocol, status }),
 });

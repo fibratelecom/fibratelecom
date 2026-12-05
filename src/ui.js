@@ -1,5 +1,5 @@
 import {clientCashbackBalanceCents,clone,collections,formatBytes,formatRate,invoiceCents,invoiceLateBreakdown,invoiceReceivedCents,mergedClients,mergedRouters,money,nextContract,nextId,normalized,openInvoice,paidInvoice,text,ticketClosed,ticketNumber,ticketSlaDue} from './model.js';
-import {createForms} from './panel-forms.js';
+import {createForms} from './panel-forms.js?v=20261205-cashback';
 import {createViews} from './panel-views.js';
 import {esc,formatPhone,hasPermission,loginTemplate,moneyToCents,NAV,navAllowed,shellTemplate,status} from './ui-kit.js';
 

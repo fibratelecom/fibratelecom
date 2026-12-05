@@ -210,12 +210,8 @@
 @media(max-width:720px){
   .app-shell{background:#f5f2f8;min-width:0}
   .app-shell>.status-header{background:#fff;box-shadow:0 2px 12px #2e17410c;border-bottom:1px solid #e9e1ef;gap:8px;padding-bottom:11px}
-  .app-shell .status-brand{gap:10px;min-width:0;flex:1}
-  .app-shell .status-brand>div{min-width:0}
-  .app-shell .status-brand .mobile-app-caption{display:block!important;color:#82748d;font-size:10px;font-weight:700;line-height:1.4}
-  .app-shell #page-title[hidden]{display:block!important;font-size:18px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;max-width:100%;color:#241632}
+  .app-shell>.status-header>.status-brand{display:none}
   .app-shell .status-header .round-action,.app-shell .status-header .exit-button{height:42px;min-width:42px;border-radius:12px;font-size:14px}
-  .app-shell .status-header .mobile-menu-toggle{display:grid}
   .app-shell .status-header .exit-button{padding:0 10px;font-size:12px}
   .app-shell>.status-workspace{min-width:0;padding:12px 12px 20px}
   .app-shell>.app-footer{padding-bottom:calc(86px + env(safe-area-inset-bottom))}

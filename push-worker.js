@@ -284,9 +284,11 @@ function invoiceAutomaticEvents(invoice,today,tomorrow,yesterday){
 function cashbackAutomaticEvents(state){
   const transactions=Array.isArray(state?.cashback_transactions)?state.cashback_transactions:[],events=[];
   for(const item of transactions){
-    if(text(item?.type).toLowerCase()!=='credit'||!recentTimestamp(item?.created_at,36))continue;
+    const removed=item?.source==='manual_remove'&&text(item?.type).toLowerCase()==='debit';
+    if((!removed&&text(item?.type).toLowerCase()!=='credit')||!recentTimestamp(item?.created_at,36))continue;
     const clientId=Number(item?.client_id)||0,amount=Math.max(0,Math.round(Number(item?.amount_cents)||0)),balance=Math.max(0,Math.round(Number(item?.balance_after_cents)||0)),id=text(item?.id)||`${item?.invoice_id||'cashback'}:${item?.created_at||''}`;
     if(!clientId||!amount)continue;
+    if(removed){events.push({key:`cashback:${id}`,clientId,type:'cashback retirado',title:'Cashback retirado',body:`Foi retirado ${brl(amount)} do seu cashback. Seu saldo agora é ${brl(balance)}.`,url:'/#cashback'});continue;}
     events.push({key:`cashback:${id}`,clientId,type:'cashback recebido',title:'Cashback recebido',body:`Você recebeu ${brl(amount)} de cashback. Seu saldo agora é ${brl(balance)}.`,url:'/#cashback'});
   }
   return events;
@@ -296,7 +298,7 @@ async function scanAutomaticEvents(env,manualCashback=null){
   if(!env?.PROVEDOR_DB)return {scanned:false};
   const sql=null,db=env.PROVEDOR_DB;await ensurePushTables(db);const state=await loadState(env),today=brazilDateKey(),tomorrow=addDaysKey(today,1),yesterday=addDaysKey(today,-1),events=[];
   if(manualCashback){
-    const ids=new Set((state.cashback_transactions||[]).filter(item=>item.source==='manual_add'&&Date.parse(item.created_at)>=manualCashback.startedAt&&(manualCashback.clientId==='all'||Number(item.client_id)===Number(manualCashback.clientId))).map(item=>`cashback:${text(item.id)}`));
+    const ids=new Set((state.cashback_transactions||[]).filter(item=>item.source===manualCashback.source&&Date.parse(item.created_at)>=manualCashback.startedAt&&(manualCashback.clientId==='all'||Number(item.client_id)===Number(manualCashback.clientId))).map(item=>`cashback:${text(item.id)}`));
     events.push(...cashbackAutomaticEvents(state).filter(event=>ids.has(event.key)));
   }else{
     for(const invoice of Array.isArray(state?.invoices)?state.invoices:[])events.push(...invoiceAutomaticEvents(invoice,today,tomorrow,yesterday));
@@ -385,7 +387,7 @@ async function handleAdminPush(request,env,ctx){
 
 async function handleCoreFetch(request,env,ctx){
   let manualCashback=null;
-  if(env?.PROVEDOR_DB&&request.method==='POST'&&new URL(request.url).pathname==='/api/cloud-data')try{const body=await request.clone().json();if(body.action==='cashback.wallet.adjust'&&body.data?.operation==='add')manualCashback={startedAt:Date.now(),clientId:body.data.clientId||body.data.client_id}}catch{}
+  if(env?.PROVEDOR_DB&&request.method==='POST'&&new URL(request.url).pathname==='/api/cloud-data')try{const body=await request.clone().json();if(body.action==='cashback.wallet.adjust'&&['add','remove'].includes(body.data?.operation))manualCashback={startedAt:Date.now(),source:body.data.operation==='remove'?'manual_remove':'manual_add',clientId:body.data.clientId||body.data.client_id}}catch{}
   const scan=env?.PROVEDOR_DB?await shouldScanAfterRequest(request):false;
   const response=await coreWorker.fetch(request,env,ctx);
   if(manualCashback&&response?.ok){const task=scanAutomaticEvents(env,manualCashback).catch(error=>console.error('Provedor Plus: falha no aviso imediato de cashback.',error));if(typeof ctx?.waitUntil==='function')ctx.waitUntil(task);else await task}

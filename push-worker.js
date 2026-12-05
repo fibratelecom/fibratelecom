@@ -295,8 +295,8 @@ function cashbackAutomaticEvents(state){
 async function scanAutomaticEvents(env){
   if(!env?.PROVEDOR_DB)return {scanned:false};
   const sql=null,db=env.PROVEDOR_DB;await ensurePushTables(db);const state=await loadState(env),today=brazilDateKey(),tomorrow=addDaysKey(today,1),yesterday=addDaysKey(today,-1),events=[];
+  events.push(...cashbackAutomaticEvents(state).reverse());
   for(const invoice of Array.isArray(state?.invoices)?state.invoices:[])events.push(...invoiceAutomaticEvents(invoice,today,tomorrow,yesterday));
-  events.push(...cashbackAutomaticEvents(state));
   const unique=[...new Map(events.map(event=>[event.key,event])).values()].slice(0,250);let sent=0,failed=0,skipped=0;
   for(const event of unique){try{const result=await sendAutomaticEvent(db,sql,env,event);if(result?.skipped)skipped++;else{sent+=Number(result?.sent)||0;failed+=Number(result?.failed)||0}}catch(error){failed++;console.error('Provedor Plus: falha ao enviar notificação automática.',event?.type,error)}}
   return {scanned:true,events:unique.length,sent,failed,skipped};
@@ -308,6 +308,7 @@ async function shouldScanAfterRequest(request){
   if(path==='/api/customer-portal'&&url.searchParams.get('mp_webhook')==='1')return true;
   let action='';try{const body=await request.clone().json();action=text(body?.action).toLowerCase()}catch{}
   if(path==='/api/cloud-state')return action==='state.save';
+  if(path==='/api/cloud-data')return action==='cashback.wallet.adjust';
   if(path!=='/api/customer-portal')return false;
   return AUTOMATIC_SCAN_PORTAL_ACTIONS.has(action);
 }

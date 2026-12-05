@@ -2,11 +2,8 @@
 
 .settings-card:has(#settings-form)>h3{font-size:0}.settings-card:has(#settings-form)>h3:after{content:"Configurações financeiras";font-size:15px}.settings-card:has(#settings-form){background:#fdfcfe}#settings-form{align-items:start}#settings-form>label:has([name="billing_auto_enabled"]),#settings-form>label:has([name="negotiation_auto_enabled"]){grid-column:1/-1;position:relative;min-height:76px;padding:39px 14px 12px;border-color:#ddd0e8;background:#f8f4fb}#settings-form>label:has([name="billing_auto_enabled"]):before,#settings-form>label:has([name="negotiation_auto_enabled"]):before{position:absolute;top:11px;left:14px;color:var(--purple);font-size:9px;font-weight:950;letter-spacing:.11em;text-transform:uppercase}#settings-form>label:has([name="billing_auto_enabled"]):before{content:"Mensalidades automáticas"}#settings-form>label:has([name="negotiation_auto_enabled"]):before{content:"Negociação de dívida"}#settings-form>label:has([name="billing_auto_days_before"]),#settings-form>label:has([name="negotiation_min_overdue_days"]),#settings-form>label:has([name="negotiation_cash_discount_percent"]),#settings-form>label:has([name="negotiation_installment_interest_percent"]),#settings-form>label:has([name="negotiation_max_installments"]),#settings-form>label:has([name="negotiation_entry_percent"]),#settings-form>label:has([name="negotiation_first_due_days"]){padding:14px;border:1px solid #e5dde9;border-radius:14px;background:#fff}#settings-form>.form-section{padding:18px;border-color:#dcd0e7;background:#fbf9fc}#settings-form>.form-section>legend{color:var(--purple);font-size:10px;font-weight:950;letter-spacing:.06em}#settings-form>.form-section>.inner-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}#settings-form>.form-section>.inner-grid>.check{grid-column:1/-1;background:#f3ecfa;border-color:#dfd0ec}#settings-form>.form-section>.inner-grid>label:not(.check){padding:14px;border:1px solid #e5dde9;border-radius:14px;background:#fff}#settings-form>.form-section>.inner-grid>label:has([name="late_fine_percent"]){border-left:3px solid #ff7a2f}#settings-form>.form-section>.inner-grid>label:has([name="late_interest_daily_percent"]){border-left:3px solid var(--purple)}#settings-form>.form-section>.inner-grid>label:has([name="late_charge_after_days"]){border-left:3px solid var(--success)}#settings-form>.form-section>.hint{margin-top:12px}#settings-form>fieldset:not(.form-section){padding:18px;background:#fbf9fc;border-color:#ddd3e5}#settings-form>fieldset:not(.form-section)>legend{color:var(--purple);font-size:10px;font-weight:950}#settings-form>.form-actions{padding-top:14px;border-top:1px solid #eee7f1}@media(max-width:860px){#settings-form>.form-section>.inner-grid{grid-template-columns:1fr}#settings-form>.form-section>.inner-grid>.check{grid-column:auto}}
 
-[data-finance-payments]{position:relative}[data-finance-payments]>.summary-bar{position:absolute;top:20px;right:20px;z-index:2;width:auto!important;margin:0;padding:0;border:0;background:transparent;box-shadow:none}[data-finance-payments]>.summary-bar>div:first-child{display:none}[data-finance-payments]>.summary-bar .summary-actions{width:auto!important;gap:8px;align-items:center!important}[data-finance-payment-search]{width:240px!important;min-width:0!important;min-height:34px!important;height:34px!important;padding:0 10px!important;border:1px solid #ddd4e3!important;border-radius:9px!important;background:#fff!important;color:#2d2233!important;outline:none!important;box-shadow:none!important;appearance:none;-webkit-appearance:none;font-size:10px}[data-finance-payment-search]:focus{border-color:#a56ae1!important;outline:none!important;box-shadow:0 0 0 3px rgba(109,30,212,.08)!important}[data-finance-payment-size]{display:none!important}[data-finance-payments]>.summary-bar label{display:none!important}[data-finance-payments]>.panel-card>.panel-title{padding-right:270px;min-height:38px}[data-finance-payments]>.panel-card>.summary-bar{margin:8px 0 0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;min-height:28px;align-items:center}[data-finance-payments]>.panel-card>.summary-bar>div:first-child span{font-size:8px;text-transform:none;color:#9b90a0;font-weight:700}[data-finance-payments]>.panel-card>.summary-bar .summary-actions{gap:4px}[data-finance-payments]>.panel-card>.summary-bar .btn{min-height:26px;height:26px;padding:0 8px;font-size:8px;border-radius:8px;box-shadow:none}@media(max-width:860px){[data-finance-payments]>.summary-bar{top:76px;left:20px;right:20px}[data-finance-payments]>.summary-bar .summary-actions{width:100%!important}[data-finance-payment-search]{flex:1!important;width:auto!important}[data-finance-payments]>.panel-card>.panel-title{padding-right:0;margin-bottom:58px}}@media(max-width:560px){[data-finance-payments]>.summary-bar{top:84px}[data-finance-payments]>.summary-bar .summary-actions{flex-direction:row!important;align-items:center!important}[data-finance-payment-search]{min-width:0!important;width:100%!important}[data-finance-payments]>.panel-card>.panel-title{margin-bottom:64px}}
 
-[data-finance-payments]>.panel-card>.summary-bar{display:flex!important;flex-direction:row!important;justify-content:flex-end!important;align-items:center!important;width:100%!important;min-height:28px!important;margin:8px 0 0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}[data-finance-payments]>.panel-card>.summary-bar>div:first-child{display:none!important}[data-finance-payments]>.panel-card>.summary-bar .summary-actions{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;width:auto!important;gap:4px!important}[data-finance-payments]>.panel-card>.summary-bar .row-actions{display:flex!important;flex-direction:row!important;align-items:center!important;gap:4px!important}
 
-#content:has(> [data-finance-payments]){display:flex;flex-direction:column;align-items:stretch}#content:has(> [data-finance-payments])>[data-finance-payments]{order:3}#content:has(> [data-finance-payments])>[data-finance-payments]+[data-finance-payments]:not([data-overdue-report]){order:1}#content:has(> [data-finance-payments])>[data-finance-payments][data-overdue-report]{order:2}#content:has(> [data-finance-payments])>[data-finance-payments][data-overdue-report]~*{order:4}
 
 .modal-body>.settings-card:has(button[data-action="edit-client"]){display:none}
 
@@ -176,21 +173,35 @@
 .finance-dashboard .finance-calendar-day:hover,.finance-dashboard .finance-calendar-day:focus-visible{outline:2px solid #b180eb;outline-offset:-2px}
 .finance-dashboard .central-data-note{display:block;margin-top:9px}
 .finance-dashboard .finance-collection-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px}
-.finance-dashboard .finance-upcoming>.panel-card{padding:0;border:0;box-shadow:none;background:transparent}
-.finance-dashboard .panel-card{margin:0;padding:16px;border-radius:17px;min-width:0}
-.finance-dashboard .finance-upcoming>.panel-card{padding:0}
-.finance-dashboard .panel-title span{font-size:9px;letter-spacing:.04em}
-.finance-dashboard .panel-title h3{font-size:14px}
-.finance-dashboard [data-finance-payments]>.summary-bar{position:static!important;display:flex!important;justify-content:flex-end;margin:0 0 7px!important}
-.finance-dashboard [data-finance-payments]>.summary-bar .summary-actions{width:100%!important;justify-content:flex-end}
-.finance-dashboard [data-finance-payments]>.panel-card>.panel-title{padding:0!important;min-height:0;margin:0 0 12px!important}
-.finance-dashboard [data-finance-payments]>.panel-card>.summary-bar{margin-top:8px!important}
-.finance-dashboard [data-finance-payment-search]{width:min(100%,340px)!important}
-.finance-dashboard .table-wrap{margin:0;overflow-x:auto}
-.finance-dashboard .table-wrap td,.finance-dashboard .table-wrap th{padding:9px}
+.finance-dashboard .finance-table-panel{min-width:0}
+.finance-dashboard .finance-table-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.finance-dashboard .finance-table-heading{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 260px}
+.finance-dashboard .finance-table-heading>div{display:grid;gap:4px;min-width:0}
+.finance-dashboard .finance-table-heading h3{font-size:15px;letter-spacing:-.02em;margin:0;font-weight:850}
+.finance-dashboard .finance-table-heading small{font-size:10px;color:#82748d;line-height:1.4}
+.finance-dashboard .finance-table-tools{display:flex;align-items:center;justify-content:flex-end;flex:1 1 270px;gap:8px;min-width:0;flex-wrap:wrap}
+.finance-dashboard .finance-table-search{display:flex;align-items:center;gap:7px;max-width:100%;flex:1 1 230px;min-width:0;border:1px solid var(--line);border-radius:9px;padding:0 10px;background:#faf8fc;color:#82748d;min-height:36px}
+.finance-dashboard .finance-table-search svg{flex:none}
+.finance-dashboard .finance-table-search:focus-within{outline:2px solid #a56ae1;outline-offset:1px}
+.finance-dashboard .finance-table-search input[data-finance-payment-search]{flex:1;width:100%;min-width:0;max-width:none;height:34px;min-height:34px;border:0;background:transparent;padding:0;box-shadow:none;outline:none;font-size:11px;color:#2d2233;appearance:none}
+.finance-dashboard .finance-table-tools>.btn{height:36px;min-height:36px;padding:0 13px;font-size:11px;box-shadow:none}
+.finance-dashboard .table-wrap{margin:0;overflow-x:auto;border-radius:12px}
+.finance-dashboard .table-wrap td,.finance-dashboard .table-wrap th{padding:10px 9px;vertical-align:middle}
+.finance-dashboard .table-wrap td{font-size:11px;line-height:1.45}
+.finance-dashboard .table-wrap th{background:#f5f0fa;color:#62566d;font-size:9px;font-weight:850;white-space:nowrap;letter-spacing:.03em}
+.finance-dashboard .table-wrap tr:hover td{background:#faf8fc}
+.finance-dashboard .table-wrap .cell-note{font-size:10px;line-height:1.35;margin-top:3px}
 .finance-dashboard .table-wrap td:last-child{min-width:0}
-.finance-dashboard .table-wrap .row-actions{flex-wrap:wrap}
+.finance-dashboard .table-wrap .row-actions{flex-wrap:wrap;gap:5px}
+.finance-dashboard .table-wrap .row-actions .btn{font-size:10px;min-height:30px;height:30px;padding:0 9px;border-radius:8px;box-shadow:none}
+.finance-dashboard .finance-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
+.finance-dashboard .finance-pagination small{font-size:10px;color:#82748d}
+.finance-dashboard .finance-pagination-controls,.finance-dashboard .finance-pagination-numbers{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.finance-dashboard .finance-pagination .btn{font-size:10px;height:29px;min-height:29px;padding:0 10px;border-radius:8px;box-shadow:none}
+.finance-dashboard .finance-pagination .btn.primary:disabled{opacity:1}
 .finance-dashboard .finance-report-actions{display:flex;flex-wrap:wrap;gap:8px}
-.finance-dashboard>.summary-bar{margin:0}
+.finance-dashboard .finance-total-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 @container (max-width:950px){.finance-dashboard .finance-summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.finance-dashboard .finance-summary-grid .central-metric strong{font-size:21px}}
 @container (max-width:650px){.finance-dashboard .finance-insights{grid-template-columns:1fr}.finance-dashboard .finance-summary-grid,.finance-dashboard .finance-collection-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-dashboard .finance-calendar{grid-template-columns:repeat(7,minmax(65px,1fr));gap:3px;overflow-x:auto}.finance-dashboard .finance-calendar-day{padding:4px;min-height:62px}.finance-dashboard .finance-calendar-day strong{font-size:10px}.finance-dashboard .finance-calendar-day small{font-size:9px}.finance-dashboard .finance-summary-grid .central-metric strong{font-size:18px}}
+
+@container (max-width:650px){.finance-dashboard .finance-table-tools{flex-basis:100%;justify-content:flex-start}.finance-dashboard .finance-table-search{flex:1 1 180px}.finance-dashboard .finance-total-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-dashboard .finance-table-head{gap:9px}.finance-dashboard .finance-table-heading h3{font-size:14px}}

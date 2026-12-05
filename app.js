@@ -1,5 +1,5 @@
 import {panelToast} from './src/ui-kit.js';
-const BUILD = '20261205-financeiro-sem-relatorios';
+const BUILD = '20261205-mobile';
 const root = document.querySelector('#app');
 let lastValidationToastAt = 0;
 
@@ -266,8 +266,23 @@ root?.addEventListener('input', (event) => {
   scope.querySelectorAll('.table-wrap tbody tr').forEach((row) => {
     const searchable = normalize(`${row.dataset.search || ''} ${row.textContent || ''}`);
     const status = scope.querySelector('[data-ticket-status-filter]')?.value;
-    row.hidden = (Boolean(query) && !searchable.includes(query)) || (Boolean(status) && row.dataset.ticketStatus !== status);
+    const filter = window.matchMedia('(max-width: 720px)').matches ? scope.querySelector('[data-client-filter][aria-pressed="true"]')?.dataset.clientFilter : 'all';
+    row.hidden = (filter && filter !== 'all' && row.dataset.clientState !== filter) || (Boolean(query) && !searchable.includes(query)) || (Boolean(status) && row.dataset.ticketStatus !== status);
   });
+});
+
+root?.addEventListener('click', event => {
+  const chip=event.target.closest?.('[data-client-filter]');
+  if(!chip)return;
+  const scope=chip.closest('[data-table-filter-scope]');
+  scope.querySelectorAll('[data-client-filter]').forEach(item=>item.setAttribute('aria-pressed',String(item===chip)));
+  scope.querySelector('input[type="search"]')?.dispatchEvent(new Event('input',{bubbles:true}));
+});
+window.matchMedia('(max-width: 720px)').addEventListener('change',()=>{
+  const scope=root?.querySelector('.clients-page');
+  if(!scope)return;
+  scope.querySelectorAll('[data-client-filter]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.clientFilter==='all')));
+  scope.querySelector('input[type="search"]')?.dispatchEvent(new Event('input',{bubbles:true}));
 });
 
 root?.addEventListener('change', event => {

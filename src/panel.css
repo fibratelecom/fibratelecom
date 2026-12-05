@@ -203,3 +203,85 @@
 @container (max-width:650px){.finance-dashboard .finance-insights{grid-template-columns:1fr}.finance-dashboard .finance-summary-grid,.finance-dashboard .finance-collection-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-dashboard .finance-calendar{grid-template-columns:repeat(7,minmax(65px,1fr));gap:3px;overflow-x:auto}.finance-dashboard .finance-calendar-day{padding:4px;min-height:62px}.finance-dashboard .finance-calendar-day strong{font-size:10px}.finance-dashboard .finance-calendar-day small{font-size:9px}.finance-dashboard .finance-summary-grid .central-metric strong{font-size:18px}}
 
 @container (max-width:650px){.finance-dashboard .finance-table-tools{flex-basis:100%;justify-content:flex-start}.finance-dashboard .finance-table-search{flex:1 1 180px}.finance-dashboard .finance-table-head{gap:9px}.finance-dashboard .finance-table-heading h3{font-size:14px}}
+
+/* Interface operacional mobile: uma única fonte de dados e ações, sem novas
+   consultas. As tabelas e a navegação desktop permanecem inalteradas. */
+.mobile-bottom-nav,.mobile-menu-scrim,.mobile-app-caption,.mobile-only,.mobile-client-avatar{display:none!important}
+@media(max-width:720px){
+  .app-shell{background:#f5f2f8;min-width:0}
+  .app-shell>.status-header{background:#fff;box-shadow:0 2px 12px #2e17410c;border-bottom:1px solid #e9e1ef;gap:8px;padding-bottom:11px}
+  .app-shell .status-brand{gap:10px;min-width:0;flex:1}
+  .app-shell .status-brand>div{min-width:0}
+  .app-shell .status-brand .mobile-app-caption{display:block!important;color:#82748d;font-size:10px;font-weight:700;line-height:1.4}
+  .app-shell #page-title[hidden]{display:block!important;font-size:18px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;max-width:100%;color:#241632}
+  .app-shell .status-header .round-action,.app-shell .status-header .exit-button{height:42px;min-width:42px;border-radius:12px;font-size:14px}
+  .app-shell .status-header .mobile-menu-toggle{display:grid}
+  .app-shell .status-header .exit-button{padding:0 10px;font-size:12px}
+  .app-shell>.status-workspace{min-width:0;padding:12px 12px 20px}
+  .app-shell>.app-footer{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+  .app-shell>.module-nav{width:min(280px,85vw);height:100vh;height:100dvh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .app-shell:not(.menu-collapsed)>.mobile-menu-scrim{display:block!important;position:fixed;inset:0;z-index:20;background:#1d102b80;border:0;padding:0;border-radius:0}
+  .app-shell>.mobile-bottom-nav{display:flex!important;position:fixed;left:0;right:0;bottom:0;z-index:19;align-items:stretch;gap:3px;background:#281238;padding:7px max(9px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));box-shadow:0 -4px 20px #25113324}
+  .app-shell .mobile-bottom-nav .mobile-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1 1 0;min-width:0;min-height:50px;width:auto;gap:4px;padding:5px 2px;border:0;border-radius:12px;background:transparent;color:#e5d9ee;text-align:center;font:inherit;font-size:10px;font-weight:700;line-height:1.2;text-decoration:none;box-shadow:none;cursor:pointer}
+  .app-shell .mobile-bottom-nav .mobile-tab svg{width:21px;height:21px;flex:none}
+  .app-shell .mobile-bottom-nav .mobile-tab.active{background:#7b2cd6;color:#fff}
+  .app-shell .mobile-bottom-nav .mobile-tab:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+  .app-shell .page-head{gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .app-shell .page-head .btn{min-height:42px;flex:1 1 auto;font-size:13px}
+  .app-shell .panel-card,.app-shell .provider-card,.app-shell .settings-card{min-width:0;padding:14px;border-radius:16px}
+  .app-shell .panel-title,.app-shell .summary-bar,.app-shell .summary-actions{flex-wrap:wrap;min-width:0;gap:10px}
+  .app-shell .summary-bar{padding:14px;margin-bottom:12px}
+  .app-shell .table-search-bar{padding:0;border:0;background:transparent;box-shadow:none;margin:10px 0}
+  .app-shell .table-search-bar>div:first-child{display:none}
+  .app-shell .table-search-bar .summary-actions{width:100%!important}
+  .app-shell .table-search-bar input{font-size:16px;min-height:46px!important}
+  .app-shell .stat-card{min-width:0;min-height:88px;padding:12px;border-radius:15px}
+  .app-shell .stat-card strong{font-size:clamp(18px,5vw,25px);overflow-wrap:anywhere}
+  .app-shell .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .app-shell .table-wrap:has(>table.mobile-card-table){overflow:visible;background:transparent;border:0;border-radius:0;box-shadow:none;max-width:100%;min-width:0}
+  .app-shell table.mobile-card-table,.app-shell table.mobile-card-table>tbody{display:block;width:100%;min-width:0;max-width:100%}
+  .app-shell table.mobile-card-table>thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .app-shell table.mobile-card-table>tbody>tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;margin:0 0 10px;padding:12px;background:#fff;border:1px solid #e5ddec;border-radius:14px;box-shadow:0 3px 12px #311b4208;min-width:0}
+  .app-shell table.mobile-card-table>tbody>tr[hidden]{display:none!important}
+  .app-shell table.mobile-card-table>tbody>tr>td{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;min-width:0!important;max-width:100%;padding:7px 0!important;border:0!important;background:transparent!important;white-space:normal!important;overflow-wrap:anywhere;font-size:13px;line-height:1.35;text-align:left}
+  .app-shell table.mobile-card-table>tbody>tr>td::before{content:attr(data-mobile-label);font-size:10px;color:#81718d;font-weight:750;line-height:1.2}
+  .app-shell table.mobile-card-table>tbody>tr>td[data-mobile-label=""]::before{display:none}
+  .app-shell table.mobile-card-table>tbody>tr>td:first-child:not([data-mobile-label=""]),.app-shell table.mobile-card-table>tbody>tr>td[data-mobile-label="Ações"],.app-shell table.mobile-card-table>tbody>tr>td[colspan]{grid-column:1/-1}
+  .app-shell table.mobile-card-table>tbody>tr>td[data-mobile-label="Ações"]{border-top:1px solid #eee8f2!important;margin-top:4px;padding-top:10px!important}
+  .app-shell table.mobile-card-table>tbody>tr>td[data-mobile-label="Ações"]::before{display:none}
+  .app-shell table.mobile-card-table .cell-note{white-space:normal;overflow-wrap:anywhere;font-size:11px;margin:0}
+  .app-shell .row-actions{width:100%;min-width:0;flex-wrap:wrap;gap:6px}
+  .app-shell .row-actions .btn,.app-shell .finance-pagination .btn{height:auto;min-height:42px;padding:8px 11px;font-size:12px;white-space:normal;box-shadow:none}
+  .app-shell table.mobile-card-table .row-actions .btn{flex:1 1 auto}
+  .app-shell table.mobile-card-table td input,.app-shell table.mobile-card-table td select{max-width:100%;min-width:0}
+  .app-shell .clients-page .client-summary{background:linear-gradient(135deg,#442060,#792cda);border:0;color:#fff;padding:18px;box-shadow:0 6px 22px #6423b72a}
+  .app-shell .client-summary span,.app-shell .client-summary strong,.app-shell .client-summary .cell-note{color:#fff}
+  .app-shell .client-summary strong{font-size:23px;line-height:1.25}
+  .app-shell .client-summary .cell-note{color:#f1e6ff;font-size:11px}
+  .app-shell .client-summary .summary-actions>.btn{background:#ffffff20;border:1px solid #ffffff50;color:#fff;min-height:40px;box-shadow:none;text-decoration:none}
+  .app-shell .mobile-client-filters{display:flex!important;gap:5px;flex-wrap:wrap;margin:0 0 12px}
+  .app-shell .mobile-client-filters button{flex:1 1 auto;min-height:40px;padding:7px 9px;border:1px solid #e0d6e9;border-radius:999px;background:#fff;color:#51415e;font:inherit;font-size:11px;font-weight:750;cursor:pointer}
+  .app-shell .mobile-client-filters button[aria-pressed="true"]{background:#7526d4;border-color:#7526d4;color:#fff}
+  .app-shell button.mobile-only{display:inline-flex!important}
+  .app-shell .clients-page table.mobile-card-table>tbody>tr>td:first-child{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:3px 10px;border-bottom:1px solid #eee8f2!important;padding:2px 0 12px!important;margin-bottom:4px}
+  .app-shell .clients-page table.mobile-card-table>tbody>tr>td:first-child::before{display:none}
+  .app-shell .mobile-client-avatar{display:grid!important;place-items:center;grid-column:1;grid-row:1/3;width:42px;height:42px;border-radius:12px;background:#f0e5fc;color:#7128bb;font-size:14px;font-weight:850}
+  .app-shell .clients-page td:first-child strong,.app-shell .clients-page td:first-child small{grid-column:2;min-width:0;overflow-wrap:anywhere}
+  .app-shell .clients-page td:first-child strong{font-size:14px}
+  .app-shell .clients-page .row-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app-shell .clients-page .row-actions>.btn{width:100%}
+  .app-shell .finance-dashboard .finance-calendar{grid-template-columns:repeat(7,minmax(0,1fr));overflow:visible;gap:3px}
+  .app-shell .finance-dashboard .finance-calendar-day{padding:3px;min-height:54px;gap:3px;overflow-wrap:anywhere}
+  .app-shell .finance-dashboard .finance-calendar-day strong,.app-shell .finance-dashboard .finance-calendar-day small{font-size:9px;line-height:1.15}
+  .app-shell .finance-dashboard .finance-table-search input[data-finance-payment-search]{font-size:16px;min-height:42px}
+  .app-shell input:not([type=checkbox]):not([type=radio]),.app-shell textarea,.app-shell select{max-width:100%;min-width:0;font-size:16px}
+  .app-shell .form-actions .btn{min-height:44px}
+  .app-shell .toast{bottom:calc(78px + env(safe-area-inset-bottom))}
+}
+@media(max-width:720px){
+  .app-shell .mobile-connection-state{display:inline-flex!important}
+  .app-shell .modal-backdrop{padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+  .app-shell .modal{max-width:100%;min-width:0;max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));border-radius:18px}
+  .app-shell .modal .detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app-shell .modal .detail-grid>article{min-width:0;overflow-wrap:anywhere}
+}

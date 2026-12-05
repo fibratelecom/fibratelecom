@@ -1,7 +1,7 @@
 import { dataApi, mikrotikApi } from './api.js';
 import { invoiceCents, money, nextContract, text } from './model.js';
 import { ctoPortSummary, findViability, geocodeAddress, networkCtos } from './network-map.js';
-import { attr, checkbox, field, formMoney, moneyToCents, option, PERMISSIONS, selectField, textareaField } from './ui-kit.js';
+import { attr, checkbox, field, formMoney, moneyToCents, option, PERMISSIONS, selectField, textareaField ,table} from './ui-kit.js';
 
 let clientCepTimer=0;
 let clientProfileRequest=0;
@@ -513,7 +513,7 @@ export function createForms(ctx){
     return `<form id="support-negotiation-form" class="form-grid"><input type="hidden" name="client_id" value="${attr(client.id||'')}">
       <article class="settings-card span-2"><div class="panel-title"><div><span>Atendimento financeiro</span><h3>${attr(client.name||'Cliente')}</h3></div><span class="clean-badge">Contrato ${attr(client.contract||'—')}</span></div><p class="hint">Total vencido disponível: <strong>${attr(options.originalTotal||money(options.originalCents||0,true))}</strong>. O acordo preserva as faturas antigas como renegociadas e registra protocolo e atendente.</p></article>
       ${activeHtml}
-      <fieldset class="form-section span-2"><legend>Faturas vencidas</legend>${invoiceRows?`<div class="table-wrap"><table><thead><tr><th>Fatura</th><th>Vencimento</th><th>Atraso</th><th>Valor</th></tr></thead><tbody>${invoiceRows}</tbody></table></div>`:'<p class="hint">Não há faturas vencidas disponíveis para negociação.</p>'}</fieldset>
+      <fieldset class="form-section span-2"><legend>Faturas vencidas</legend>${invoiceRows?`${table(["Fatura", "Vencimento", "Atraso", "Valor"],invoiceRows)}`:'<p class="hint">Não há faturas vencidas disponíveis para negociação.</p>'}</fieldset>
       <fieldset class="form-section span-2"><legend>Condição do acordo</legend><div class="form-grid inner-grid">
         ${selectField('Tipo de desconto','discount_type',`${option('percent','Percentual (%)',defaults.discountType||'percent')}${option('fixed','Valor fixo (R$)',defaults.discountType)}`)}
         ${field('Desconto (%)','discount_percent',Number(defaults.discountPercent)||0,'number','min="0" max="100" step="0.01"')}

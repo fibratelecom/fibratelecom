@@ -1,4 +1,5 @@
 import baseWorker from './trust-release-worker.js';
+import {ticketServiceType} from './src/model.js';
 import {resolveRouterForService,recordTrafficForService,readTrafficForService,readTicketsD1} from './worker-native-api.js';
 import {handleMikrotikProxy} from './worker-mikrotik-native.js';
 
@@ -194,7 +195,7 @@ function publicServiceOrders(state,clientId){
   const date=value=>{const t=Date.parse(text(value));return Number.isFinite(t)?new Date(t).toISOString():''};
   return (Array.isArray(state?.tickets)?state.tickets:[]).filter(row=>row&&Number(row.client_id)===owner&&Number(row.id)>0).map(row=>{
     const status=text(row.status)||'Aberto',normalized=status.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),closed=/resolvido|concluido|cancelado|fechado/.test(normalized),reopenedAt=date(row.reopened_at),startedAt=date(row.started_at),closedAt=date(row.closed_at||row.resolved_at);
-    return {number:text(row.ticket_number||row.number).slice(0,50)||'CH-'+String(Number(row.id)).padStart(6,'0'),protocol:text(row.protocol).slice(0,80),subject:text(row.subject).slice(0,160)||'Atendimento',category:text(row.category).slice(0,80)||'Atendimento',status:status.slice(0,80),closed,createdAt:date(row.created_at),scheduledAt:date(row.scheduled_at),startedAt:startedAt&&(!reopenedAt||startedAt>=reopenedAt)?startedAt:'',closedAt:closed?closedAt:'',reopenedAt,updatedAt:date(row.updated_at)||date(row.created_at)};
+    return {number:text(row.ticket_number||row.number).slice(0,50)||'CH-'+String(Number(row.id)).padStart(6,'0'),protocol:text(row.protocol).slice(0,80),subject:text(row.subject).slice(0,160)||'Atendimento',category:text(row.category).slice(0,80)||'Atendimento',serviceType:ticketServiceType(row),technicianName:text(row.technician_name).slice(0,120),status:status.slice(0,80),closed,createdAt:date(row.created_at),scheduledAt:date(row.scheduled_at),startedAt:startedAt&&(!reopenedAt||startedAt>=reopenedAt)?startedAt:'',closedAt:closed?closedAt:'',reopenedAt,updatedAt:date(row.updated_at)||date(row.created_at)};
   }).sort((a,b)=>Number(a.closed)-Number(b.closed)||String(b.updatedAt).localeCompare(String(a.updatedAt)));
 }
 

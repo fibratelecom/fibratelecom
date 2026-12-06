@@ -1,5 +1,5 @@
 import {panelToast} from './src/ui-kit.js';
-const BUILD = '20261206-os-protocolo-unico';
+const BUILD = '20261206-os-servicos-tecnico';
 const root = document.querySelector('#app');
 let lastValidationToastAt = 0;
 

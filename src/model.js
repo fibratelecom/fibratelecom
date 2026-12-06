@@ -196,6 +196,12 @@ export function ticketNumber(ticket = {}) {
   return explicit || `CH-${String(Number(ticket.id) || 0).padStart(6, '0')}`;
 }
 
+export const TICKET_SERVICE_TYPES = Object.freeze(['Manutenção','Instalação','Retirada de equipamento','Reparo','Mudança de endereço','Cancelamento','Outros']);
+export function ticketServiceType(ticket = {}) {
+  const explicit=normalized(ticket.service_type),category=normalized(ticket.category);
+  return TICKET_SERVICE_TYPES.find(type=>normalized(type)===explicit) || TICKET_SERVICE_TYPES.find(type=>normalized(type)===category&&type!=='Outros') || '';
+}
+
 export function ticketClosed(ticket = {}) {
   return /resolvido|concluido|concluído|cancelado|fechado/.test(normalized(ticket.status));
 }

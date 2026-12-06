@@ -311,7 +311,7 @@ async function protocolEvents(sql,settings,env){
   if(!settings.protocols)return [];
   try{
     if(env?.PROVEDOR_DB){
-      const db=await ensureProtocolObserverD1(env,sql),result=await db.prepare("SELECT p.id,p.protocol,p.client_id,p.category,p.subject,p.status,p.created_at,p.closed_at,o.protocol_id AS observer_id,o.last_status FROM pp_protocols p LEFT JOIN pp_push_protocol_observer o ON o.protocol_id=p.id WHERE p.client_id IS NOT NULL AND (lower(p.category) LIKE '%atendimento%' OR lower(p.category) LIKE '%suporte%' OR lower(p.category) LIKE '%chamado%') AND (o.protocol_id IS NULL OR COALESCE(o.last_status,'')<>COALESCE(p.status,'')) ORDER BY p.id DESC LIMIT 300").all(),rows=result?.results||[],events=[];
+      const db=await ensureProtocolObserverD1(env,sql),result=await db.prepare("SELECT p.id,p.protocol,p.client_id,p.category,p.subject,p.status,p.created_at,p.closed_at,o.protocol_id AS observer_id,o.last_status FROM pp_protocols p LEFT JOIN pp_push_protocol_observer o ON o.protocol_id=p.id WHERE p.client_id IS NOT NULL AND json_extract(CASE WHEN json_valid(p.details) THEN p.details ELSE '{}' END,'$.ticketId') IS NULL AND (lower(p.category) LIKE '%atendimento%' OR lower(p.category) LIKE '%suporte%' OR lower(p.category) LIKE '%chamado%') AND (o.protocol_id IS NULL OR COALESCE(o.last_status,'')<>COALESCE(p.status,'')) ORDER BY p.id DESC LIMIT 300").all(),rows=result?.results||[],events=[];
       for(const row of rows){const current=text(row.status),hasObserver=row.observer_id!==null&&row.observer_id!==undefined,changed=hasObserver&&normalize(current)!==normalize(row.last_status),isNew=!hasObserver&&recent(row.created_at,36);if(!changed&&!isNew)continue;const status=normalize(current),done=status.includes('conclu')||status.includes('fech'),opened=status.includes('aberto'),title=done?'Protocolo concluído':opened?'Protocolo aberto':'Protocolo atualizado',body=`${text(row.protocol)||`Protocolo ${row.id}`} · ${text(row.subject)||text(row.category)} · Status: ${current||'Atualizado'}.`;events.push({key:`protocol:${row.id}:${status}:${text(row.closed_at||row.created_at)}`,clientId:Number(row.client_id),type:done?'protocolo concluído':opened?'protocolo aberto':'protocolo atualizado',title,body,url:'/'})}
       const now=new Date().toISOString(),statements=rows.map(row=>db.prepare('INSERT INTO pp_push_protocol_observer (protocol_id,last_status,updated_at) VALUES (?,?,?) ON CONFLICT(protocol_id) DO UPDATE SET last_status=excluded.last_status,updated_at=excluded.updated_at').bind(Number(row.id),text(row.status)||null,now));if(statements.length)await db.batch(statements);return events;
     }
@@ -340,16 +340,14 @@ function osAlertState(ticket){
 }
 function osAlertEvent(ticket,previous,enabled){
   if(!ticket||!enabled)return null;
-  const status=normalize(ticket.status),old=previous?normalize(previous.last_status):'',scheduled=ticket.schedule,previousSchedule=text(previous?.last_schedule),reopened=Boolean(previous&&text(previous.last_protocol)!==ticket.protocol),newOrder=!previous&&ticket.createdAt>=OS_ALERTS_FROM,changed=Boolean(previous&&status!==old),scheduleChanged=Boolean(previous&&scheduled!==previousSchedule),finished=/resolvido|concluido|cancelado|fechado/.test(status);
+  const status=normalize(ticket.status),old=previous?normalize(previous.last_status):'',scheduled=ticket.schedule,previousSchedule=text(previous?.last_schedule),reopened=Boolean(previous&&/resolvido|concluido|cancelado|fechado/.test(old)&&!/resolvido|concluido|cancelado|fechado/.test(status)),newOrder=!previous&&ticket.createdAt>=OS_ALERTS_FROM,changed=Boolean(previous&&status!==old),scheduleChanged=Boolean(previous&&scheduled!==previousSchedule),finished=/resolvido|concluido|cancelado|fechado/.test(status);
   if(!newOrder&&!changed&&!scheduleChanged&&!reopened)return null;
   if(ticket.updatedAt<OS_ALERTS_FROM)return null;
-  // Protocolos de atendimento já observados pelo fluxo legado não devem gerar uma segunda abertura/conclusão.
-  const legacy=/atendimento|suporte|chamado/.test(ticket.category);
-  if(legacy&&(newOrder||reopened||finished&&changed)&&!scheduleChanged)return null;
+  // OS vinculadas são notificadas exclusivamente por este observador.
   let title=newOrder?'Ordem de serviço aberta':reopened?'Ordem de serviço reaberta':finished&&changed?'Ordem de serviço concluída':scheduleChanged?(scheduled?'Visita técnica agendada':'Agendamento atualizado'):'Ordem de serviço atualizada';
   if(/cancelado/.test(status)&&changed)title='Ordem de serviço cancelada';
   const scheduleLabel=scheduled?new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Manaus'}).format(new Date(scheduled)):'';
-  const body=ticket.number+' · Situação: '+ticket.status+'.'+((newOrder||reopened||scheduleChanged)&&scheduleLabel?' Visita técnica: '+scheduleLabel+'.':scheduleChanged&&!scheduled?' A visita não tem mais horário agendado.':'')+' Consulte Meus protocolos na Área do Cliente.';
+  const body=ticket.number+(ticket.protocol?' · Protocolo: '+ticket.protocol:'')+' · Situação: '+ticket.status+'.'+((newOrder||reopened||scheduleChanged)&&scheduleLabel?' Visita técnica: '+scheduleLabel+'.':scheduleChanged&&!scheduled?' A visita não tem mais horário agendado.':'')+' Consulte Meus protocolos na Área do Cliente.';
   return {key:'os:'+ticket.clientId+':'+ticket.id+':'+ticket.protocol+':'+ticket.updatedAt+':'+status+':'+scheduled,clientId:ticket.clientId,type:'ordem de serviço',title,body,url:'/'};
 }
 async function serviceOrderEvents(state,settings,env){

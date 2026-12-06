@@ -297,6 +297,30 @@ async function createProtocolRecord(store,{clientId=null,category='Atendimento',
   throw Object.assign(new Error('Banco D1 de protocolos não configurado.'),{statusCode:503});
 }
 
+// The state save is authoritative: one durable protocol for each OS, including reopens.
+export async function syncTicketProtocols(env,tickets,previousTickets=[],user={}){
+  if(!Array.isArray(tickets)||!env?.PROVEDOR_DB)return;
+  await ensureProtocolTable(env);
+  const db=env.PROVEDOR_DB,previous=new Map((Array.isArray(previousTickets)?previousTickets:[]).map(x=>[Number(x.id),x]));
+  for(const ticket of tickets){
+    const id=Number(ticket?.id);if(!Number.isSafeInteger(id)||id<=0)continue;
+    const before=previous.get(id),clientId=Number(ticket.client_id)||null,category=text(ticket.category)||'Outros',subject=text(ticket.subject)||'Atendimento',status=text(ticket.status)||'Aberto';
+    const code=text(before?.protocol||ticket.protocol);
+    const closed=/conclu|resolvid|cancelad|fechad/.test(status.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
+    const owner=before?(Number(before.client_id)||null):clientId;
+    // Only a record already attached to this OS (or its matching legacy reference) can be reused.
+    let row=code?await db.prepare("SELECT * FROM pp_protocols WHERE protocol=? AND source='provedor-plus' AND client_id IS ? AND (json_extract(CASE WHEN json_valid(details) THEN details ELSE '{}' END,'$.ticketId') IS NULL OR CAST(json_extract(CASE WHEN json_valid(details) THEN details ELSE '{}' END,'$.ticketId') AS INTEGER)=?) LIMIT 1").bind(code,owner,id).first():null;
+    if(!row)row=await db.prepare("SELECT * FROM pp_protocols WHERE source='provedor-plus' AND client_id IS ? AND CAST(json_extract(CASE WHEN json_valid(details) THEN details ELSE '{}' END,'$.ticketId') AS INTEGER)=? AND protocol IS NOT NULL ORDER BY id ASC LIMIT 1").bind(owner,id).first();
+    if(row&&text(row.protocol)===code&&before&&text(row.status)===status&&Number(row.client_id||0)===Number(clientId||0)&&['client_id','category','subject','status','priority','assigned_user_id','assigned_name','scheduled_at','description','closing_reason','closed_at','resolved_at','reopened_at'].every(k=>text(ticket[k])===text(before[k]))){ticket.protocol=code;continue}
+    const details={ticketId:id,ticketNumber:text(ticket.ticket_number)||'CH-'+String(id).padStart(6,'0'),priority:text(ticket.priority)||'Normal',assigned_user_id:Number(ticket.assigned_user_id)||null,assigned_name:text(ticket.assigned_name),scheduled_at:text(ticket.scheduled_at),description:text(ticket.description),closing_reason:text(ticket.closing_reason),openedAt:text(ticket.created_at),reopenedAt:text(ticket.reopened_at)};
+    if(!row){const made=await createProtocolRecord(env,{clientId,category,subject,status,source:'provedor-plus',createdByUserId:ticket.created_by_id||user.id,createdByName:ticket.created_by_name||user.name,details});row={id:made.id,protocol:made.protocol};}
+    if(!row.id||!text(row.protocol))throw Object.assign(new Error('Não foi possível vincular o protocolo da OS.'),{statusCode:500});
+    const closedAt=closed?(text(ticket.closed_at||ticket.resolved_at)||text(row.closed_at)||new Date().toISOString()):null;
+    await db.prepare('UPDATE pp_protocols SET client_id=?,category=?,subject=?,status=?,details=?,closed_at=? WHERE id=?').bind(clientId,category,subject,status,JSON.stringify(details),closedAt,Number(row.id)).run();
+    ticket.protocol=text(row.protocol);
+  }
+}
+
 async function listProtocolRecords(store,clientId=null,limit=50){
   await ensureProtocolTable(store);
   const safeLimit=Math.max(1,Math.min(200,Math.floor(Number(limit)||50))),client=Number(clientId)||0,db=d1Db(store);

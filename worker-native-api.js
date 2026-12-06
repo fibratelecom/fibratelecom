@@ -376,7 +376,7 @@ export async function handleNativeCloudState(request,env){
       if(expectedAt&&actualAt&&Number.isFinite(expectedTime)&&Number.isFinite(actualTime)&&expectedTime!==actualTime)throw Object.assign(new Error('O estado foi atualizado em outro acesso. Recarregando para mesclar as alterações.'),{statusCode:409});
       if(current.user.role!=='admin'&&Array.isArray(data.state.tickets)){const existing=await readTicketsD1(env,previous?.value?.tickets),ids=new Set(data.state.tickets.map(t=>String(t.id)));if(existing.tickets.some(t=>!ids.has(String(t.id))))throw Object.assign(new Error('Somente o administrador pode excluir chamados.'),{statusCode:403});}
       const merged=preservePortalState(data.state,previous?.value),clean=sanitize(merged);await syncNativePlanCatalog(sql,clean,env);
-      let ticketsOnD1=false;if(Array.isArray(clean.tickets)&&env?.PROVEDOR_DB)ticketsOnD1=await saveTicketsD1(env,clean.tickets);
+      let ticketsOnD1=false;if(Array.isArray(clean.tickets)&&env?.PROVEDOR_DB){const existing=await readTicketsD1(env,previous?.value?.tickets,false);if(!existing.active)throw Object.assign(new Error('Não foi possível consultar as OS para preservar os protocolos.'),{statusCode:503});const {syncTicketProtocols}=await import('./worker.js');await syncTicketProtocols(env,clean.tickets,existing.tickets,current.user);ticketsOnD1=await saveTicketsD1(env,clean.tickets);}
       let auditOnD1=false;if(Array.isArray(clean.audit)&&env?.PROVEDOR_DB)auditOnD1=await saveAuditD1(env,clean.audit);
       let d1State={...clean};if(ticketsOnD1)delete d1State.tickets;if(auditOnD1)delete d1State.audit;const row=await setStateD1(env,d1State),savedState=row?.value||d1State;
       let updatedAt = row.updated_at;

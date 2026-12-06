@@ -1,4 +1,5 @@
 import baseWorker from './stories-entry-worker.js';
+import {readTicketsD1} from './worker-native-api.js';
 import {buildPushHTTPRequest} from '@pushforge/builder';
 
 const OPS_PATH='/api/push-operations';
@@ -355,7 +356,9 @@ async function serviceOrderEvents(state,settings,env){
   const db=env?.PROVEDOR_DB;if(!db)return [];
   await db.prepare('CREATE TABLE IF NOT EXISTS pp_push_os_observer (ticket_id INTEGER NOT NULL, client_id INTEGER NOT NULL, last_protocol TEXT NOT NULL, last_status TEXT NOT NULL, last_schedule TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY(ticket_id,client_id))').run();
   const prior=await d1Rows(db.prepare('SELECT ticket_id,client_id,last_protocol,last_status,last_schedule,updated_at FROM pp_push_os_observer')),map=new Map(prior.map(row=>[row.ticket_id+'|'+row.client_id,row])),events=[],statements=[];
-  for(const raw of Array.isArray(state?.tickets)?state.tickets:[]){
+  const ticketStore=await readTicketsD1(env,state?.tickets,false);
+  if(!ticketStore.active)return [];
+  for(const raw of ticketStore.tickets){
     const ticket=osAlertState(raw);if(!ticket)continue;
     const previous=map.get(ticket.id+'|'+ticket.clientId);if(previous&&text(previous.updated_at)>ticket.updatedAt)continue;
     const event=osAlertEvent(ticket,previous,settings.protocols);if(event)events.push(event);

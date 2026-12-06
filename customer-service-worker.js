@@ -1,5 +1,5 @@
 import baseWorker from './trust-release-worker.js';
-import {resolveRouterForService,recordTrafficForService,readTrafficForService} from './worker-native-api.js';
+import {resolveRouterForService,recordTrafficForService,readTrafficForService,readTicketsD1} from './worker-native-api.js';
 import {handleMikrotikProxy} from './worker-mikrotik-native.js';
 
 const STATE_KEY='web_state_v1017';
@@ -204,7 +204,7 @@ async function augmentPortalContractContext(response,env,requestBody={},action='
   const topPortal=body.data?.client&&Array.isArray(body.data?.invoices)?body.data:null,nestedPortal=body.data?.portal?.client&&Array.isArray(body.data.portal?.invoices)?body.data.portal:null,portal=topPortal||nestedPortal;if(!portal)return response;
   try{
     let clientId=Number(portal?.client?.id)||0;if(!clientId&&requestBody?.data?.session)clientId=(await verifySession(requestBody.data.session,env)).clientId;if(!clientId)return response;
-    const client=await portalClient(env,clientId);if(!client)return response;const state=await loadState(env),contractId=action==='login'?'primary':text(requestBody?.data?.contractId)||'primary',live=!contractId.startsWith('primary')&&(action==='refresh'||isConnectionAction(action)),scoped=await scopePortalToContract(portal,client,state,env,contractId,live),contracts=portalContracts(client,state),selected=contracts.find(item=>text(item.id)===text(scoped?.selectedContractId||contractId))||contracts[0],firstBilling=firstBillingPreview(client,state,selected),accessBlock=portalAccessBlock(client,state,scoped,contractId),scopedWithBlock={...scoped,...(['login','refresh'].includes(action)?{serviceOrders:publicServiceOrders(state,clientId)}:{}),firstBillingPreview:firstBilling,accessBlock,client:{...(scoped?.client||{}),accessBlock}};
+    const client=await portalClient(env,clientId);if(!client)return response;const state=await loadState(env),contractId=action==='login'?'primary':text(requestBody?.data?.contractId)||'primary',live=!contractId.startsWith('primary')&&(action==='refresh'||isConnectionAction(action)),scoped=await scopePortalToContract(portal,client,state,env,contractId,live),contracts=portalContracts(client,state),selected=contracts.find(item=>text(item.id)===text(scoped?.selectedContractId||contractId))||contracts[0],firstBilling=firstBillingPreview(client,state,selected),accessBlock=portalAccessBlock(client,state,scoped,contractId),scopedWithBlock={...scoped,...(['login','refresh'].includes(action)?{serviceOrders:publicServiceOrders({tickets:(await readTicketsD1(env,state.tickets,false)).tickets},clientId)}:{}),firstBillingPreview:firstBilling,accessBlock,client:{...(scoped?.client||{}),accessBlock}};
     if(topPortal)body.data=scopedWithBlock;else body.data={...body.data,portal:scopedWithBlock};
     const headers=new Headers(response.headers);headers.delete('content-length');headers.delete('content-encoding');headers.delete('etag');return new Response(JSON.stringify(body),{status:response.status,statusText:response.statusText,headers});
   }catch(error){console.error('Provedor Plus: não foi possível aplicar o contexto do contrato na Área do Cliente.',error);return response}

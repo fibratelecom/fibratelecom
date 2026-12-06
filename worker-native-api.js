@@ -285,13 +285,13 @@ async function saveTicketsD1(env,tickets){
   await env.PROVEDOR_DB.prepare('INSERT INTO pp_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at').bind(TICKETS_D1_KEY,JSON.stringify(safe),updatedAt).run();
   return true;
 }
-async function readTicketsD1(env,legacyTickets=[]){
+export async function readTicketsD1(env,legacyTickets=[],initialize=true){
   const fallback=Array.isArray(legacyTickets)?sanitize(legacyTickets):[];
   if(!env?.PROVEDOR_DB)return {tickets:fallback,active:false};
   try{
     const result=await env.PROVEDOR_DB.prepare('SELECT value FROM pp_settings WHERE key=? LIMIT 1').bind(TICKETS_D1_KEY).all(),row=result?.results?.[0];
     if(row){let value=row.value;if(typeof value==='string')try{value=JSON.parse(value)}catch{value=[]}return {tickets:Array.isArray(value)?sanitize(value):[],active:true}}
-    await saveTicketsD1(env,fallback);return {tickets:fallback,active:true};
+    if(initialize)await saveTicketsD1(env,fallback);return {tickets:fallback,active:true};
   }catch(error){console.error('Provedor Plus: leitura D1 dos chamados falhou; usando a cópia legado do Neon.',error);return {tickets:fallback,active:false}}
 }
 async function saveAuditD1(env,audit){

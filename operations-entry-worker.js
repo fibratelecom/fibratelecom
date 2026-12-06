@@ -330,6 +330,42 @@ async function retryPending(sql,env){
   return {sent,failed};
 }
 
+
+const OS_ALERTS_FROM='2026-12-06T14:49:01.461Z';
+function osAlertState(ticket){
+  if(!ticket||!Number.isSafeInteger(Number(ticket.id))||Number(ticket.id)<=0||!Number.isSafeInteger(Number(ticket.client_id))||Number(ticket.client_id)<=0)return null;
+  const date=value=>{const n=Date.parse(text(value));return Number.isFinite(n)?new Date(n).toISOString():''};
+  return {id:Number(ticket.id),clientId:Number(ticket.client_id),number:text(ticket.ticket_number||ticket.number)||'CH-'+String(Number(ticket.id)).padStart(6,'0'),protocol:text(ticket.protocol),category:normalize(ticket.category),status:text(ticket.status)||'Aberto',schedule:date(ticket.scheduled_at),createdAt:date(ticket.created_at),updatedAt:date(ticket.updated_at)||date(ticket.created_at),reopenedAt:date(ticket.reopened_at)};
+}
+function osAlertEvent(ticket,previous,enabled){
+  if(!ticket||!enabled)return null;
+  const status=normalize(ticket.status),old=previous?normalize(previous.last_status):'',scheduled=ticket.schedule,previousSchedule=text(previous?.last_schedule),reopened=Boolean(previous&&text(previous.last_protocol)!==ticket.protocol),newOrder=!previous&&ticket.createdAt>=OS_ALERTS_FROM,changed=Boolean(previous&&status!==old),scheduleChanged=Boolean(previous&&scheduled!==previousSchedule),finished=/resolvido|concluido|cancelado|fechado/.test(status);
+  if(!newOrder&&!changed&&!scheduleChanged&&!reopened)return null;
+  if(ticket.updatedAt<OS_ALERTS_FROM)return null;
+  // Protocolos de atendimento já observados pelo fluxo legado não devem gerar uma segunda abertura/conclusão.
+  const legacy=/atendimento|suporte|chamado/.test(ticket.category);
+  if(legacy&&(newOrder||reopened||finished&&changed)&&!scheduleChanged)return null;
+  let title=newOrder?'Ordem de serviço aberta':reopened?'Ordem de serviço reaberta':finished&&changed?'Ordem de serviço concluída':scheduleChanged?(scheduled?'Visita técnica agendada':'Agendamento atualizado'):'Ordem de serviço atualizada';
+  if(/cancelado/.test(status)&&changed)title='Ordem de serviço cancelada';
+  const scheduleLabel=scheduled?new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Manaus'}).format(new Date(scheduled)):'';
+  const body=ticket.number+' · Situação: '+ticket.status+'.'+((newOrder||reopened||scheduleChanged)&&scheduleLabel?' Visita técnica: '+scheduleLabel+'.':scheduleChanged&&!scheduled?' A visita não tem mais horário agendado.':'')+' Consulte Meus protocolos na Área do Cliente.';
+  return {key:'os:'+ticket.clientId+':'+ticket.id+':'+ticket.protocol+':'+ticket.updatedAt+':'+status+':'+scheduled,clientId:ticket.clientId,type:'ordem de serviço',title,body,url:'/'};
+}
+async function serviceOrderEvents(state,settings,env){
+  const db=env?.PROVEDOR_DB;if(!db)return [];
+  await db.prepare('CREATE TABLE IF NOT EXISTS pp_push_os_observer (ticket_id INTEGER NOT NULL, client_id INTEGER NOT NULL, last_protocol TEXT NOT NULL, last_status TEXT NOT NULL, last_schedule TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY(ticket_id,client_id))').run();
+  const prior=await d1Rows(db.prepare('SELECT ticket_id,client_id,last_protocol,last_status,last_schedule,updated_at FROM pp_push_os_observer')),map=new Map(prior.map(row=>[row.ticket_id+'|'+row.client_id,row])),events=[],statements=[];
+  for(const raw of Array.isArray(state?.tickets)?state.tickets:[]){
+    const ticket=osAlertState(raw);if(!ticket)continue;
+    const previous=map.get(ticket.id+'|'+ticket.clientId);if(previous&&text(previous.updated_at)>ticket.updatedAt)continue;
+    const event=osAlertEvent(ticket,previous,settings.protocols);if(event)events.push(event);
+    if(!previous||text(previous.last_status)!==ticket.status||text(previous.last_schedule)!==ticket.schedule||text(previous.last_protocol)!==ticket.protocol||text(previous.updated_at)!==ticket.updatedAt)
+      statements.push(db.prepare('INSERT INTO pp_push_os_observer (ticket_id,client_id,last_protocol,last_status,last_schedule,updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(ticket_id,client_id) DO UPDATE SET last_protocol=excluded.last_protocol,last_status=excluded.last_status,last_schedule=excluded.last_schedule,updated_at=excluded.updated_at WHERE excluded.updated_at>=pp_push_os_observer.updated_at').bind(ticket.id,ticket.clientId,ticket.protocol,ticket.status,ticket.schedule,ticket.updatedAt));
+  }
+  for(let i=0;i<statements.length;i+=50)await db.batch(statements.slice(i,i+50));
+  return events;
+}
+
 async function scanOperationalEvents(env){
   if(!env?.PROVEDOR_DB)return {scanned:false};
   const sql=null,protocolStore=env.PROVEDOR_DB;await seedOperationalEventsD1(env,sql);const state=await loadState(env),settings=await loadSettings(env.PROVEDOR_DB),events=[];
@@ -338,6 +374,7 @@ async function scanOperationalEvents(env){
   events.push(...await dueChangeEvents(protocolStore,settings));
   events.push(...negotiationEvents(state,settings));
   events.push(...await protocolEvents(sql,settings,env));
+  try{events.push(...await serviceOrderEvents(state,settings,env))}catch(error){console.error('Provedor Plus: falha na leitura dos avisos de OS.',error)}
   const unique=[...new Map(events.filter(item=>item?.clientId&&item?.key).map(item=>[item.key,item])).values()].slice(0,250);let sent=0,failed=0,skipped=0;
   for(const event of unique){try{const result=await sendAutomaticEvent(sql,env,event);if(result?.skipped)skipped++;else{sent+=Number(result?.sent)||0;failed+=Number(result?.failed)||0}}catch(error){failed++;console.error('Provedor Plus: falha em notificação operacional.',event?.type,error)}}
   const retry=await retryPending(sql,env);return {scanned:true,events:unique.length,sent:sent+retry.sent,failed:failed+retry.failed,skipped};

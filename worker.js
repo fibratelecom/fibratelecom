@@ -525,7 +525,8 @@ function portalInvoiceReceipt(row){
   const bankConfirmed=/^(paid|pago|settled|approved|concluida|concluido|received)$/.test(normalizedBilling(row?.bank_status));
   const discountState=normalizedBilling(row?.cashback_discount_status),cashbackUsed=/released|refund|estorn|cancel/.test(discountState)?0:Math.max(0,cents(row?.cashback_discount_applied_cents)||0);
   const method=text(row?.payment_method),origin=normalizedBilling(row?.payment_origin),manual=origin==='manual'||origin==='bank_settle'||normalizedBilling(method).includes('baixa manual');
-  const explicit=cents(row?.received_cents)??cents(row?.amount_received_cents)??cents(row?.paid_amount_cents),manualAmount=cents(row?.late_total_paid_cents),bankAmount=bankConfirmed?cents(row?.bank_transaction_amount_cents):null,pixAmount=cashbackUsed>0?cents(row?.cashback_pix_amount_cents):null;
+  const positive=value=>{const n=cents(value);return n!==null&&n>0?n:null;};
+  const explicit=positive(row?.received_cents)??positive(row?.amount_received_cents)??positive(row?.paid_amount_cents),manualAmount=positive(row?.late_total_paid_cents),bankAmount=bankConfirmed?positive(row?.bank_transaction_amount_cents):null,pixAmount=cashbackUsed>0?cents(row?.cashback_pix_amount_cents):null;
   let received=explicit??(manual?manualAmount:null)??pixAmount??bankAmount??manualAmount;
   if(normalizedBilling(method)==='cashback'&&cashbackUsed>0)received=0;
   let paymentMethod=method;

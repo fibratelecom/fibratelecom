@@ -737,6 +737,7 @@ function negotiationRules(state){
   const settings=state?.settings||{};
   return {
     enabled:boolValue(settings.negotiation_auto_enabled,true),
+    minInvoiceCount:2,
     minOverdueDays:Math.floor(bounded(settings.negotiation_min_overdue_days,1,0,365)),
     cashDiscountPercent:bounded(settings.negotiation_cash_discount_percent,10,0,100),
     installmentDiscountPercent:bounded(settings.negotiation_installment_discount_percent,0,0,100),
@@ -796,7 +797,7 @@ function buildNegotiationOptions(state,client,invoiceIds){
   const explicit=Array.isArray(invoiceIds),wanted=new Set((invoiceIds||[]).map(value=>String(value)));
   const selected=explicit?eligible.filter(row=>wanted.has(String(row.id))):eligible;
   const originalCents=selected.reduce((sum,row)=>sum+invoiceCents(row),0),firstDueDate=addDaysKey(dateKey(),rules.firstDueDays),options=[];
-  if(originalCents>0){
+  if(new Set(selected.map(row=>String(row.id))).size>=rules.minInvoiceCount&&originalCents>0){
     const cashDiscountCents=Math.min(originalCents-1,Math.max(0,Math.round(originalCents*rules.cashDiscountPercent/100))),cashTotal=Math.max(1,originalCents-cashDiscountCents);
     options.push({id:'cash',label:'À vista',installments:1,discountPercent:rules.cashDiscountPercent,discountCents:cashDiscountCents,totalCents:cashTotal,entryCents:cashTotal,firstDueDate,schedule:installmentSchedule(cashTotal,1,100,firstDueDate)});
     for(let qty=2;qty<=rules.maxInstallments;qty++){
@@ -884,7 +885,7 @@ async function negotiationOptionsForSession(env,data){
   if(!client)throw Object.assign(new Error('Cliente da sessão não foi encontrado.'),{statusCode:404});
   const state=await loadState(env),preview=buildNegotiationOptions(state,client,Array.isArray(data?.invoiceIds)?data.invoiceIds:undefined);
   let bankReady=false,bankMessage='';
-  if(preview.enabled&&preview.selectedInvoiceIds.length){
+  if(preview.enabled&&preview.options.length){
     const ids=new Set(preview.selectedInvoiceIds.map(value=>String(value))),selected=(state.invoices||[]).filter(row=>ids.has(String(row.id)));
     try{await negotiationBankContext(env,state,client,selected);bankReady=true}catch(error){bankMessage=error instanceof Error?error.message:String(error)}
   }
@@ -897,7 +898,8 @@ async function negotiateForSession(env,data){
   if(!client)throw Object.assign(new Error('Cliente da sessão não foi encontrado.'),{statusCode:404});
   const state=await loadState(env),preview=buildNegotiationOptions(state,client,Array.isArray(data?.invoiceIds)?data.invoiceIds:[]),rules=preview.rules;
   if(!rules.enabled)throw Object.assign(new Error('A negociação automática não está disponível no momento.'),{statusCode:409});
-  if(!preview.selectedInvoiceIds.length)throw Object.assign(new Error('Selecione pelo menos uma fatura vencida disponível para negociação.'),{statusCode:400});
+  if(new Set(preview.eligibleInvoices.map(row=>String(row.id))).size<rules.minInvoiceCount)throw Object.assign(new Error('A negociação está disponível para clientes com duas ou mais faturas vencidas elegíveis.'),{statusCode:409});
+  if(new Set(preview.selectedInvoiceIds.map(String)).size<rules.minInvoiceCount)throw Object.assign(new Error('Selecione pelo menos duas faturas vencidas disponíveis para negociação.'),{statusCode:400});
   const option=preview.options.find(item=>item.id===text(data?.optionId));
   if(!option)throw Object.assign(new Error('Escolha uma condição de acordo válida.'),{statusCode:400});
   const selectedKeys=new Set(preview.selectedInvoiceIds.map(value=>String(value))),selected=(state.invoices||[]).filter(row=>selectedKeys.has(String(row.id)));
